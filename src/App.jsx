@@ -156,12 +156,16 @@ export default function App() {
             expenses={expenses}
             settings={settings}
             onUpdateSettings={async (newGaji) => {
-              const newBrand = 100 - newGaji;
-              await sbFetch('app_settings?id=eq.1', {
-                method: 'PATCH',
-                body: JSON.stringify({ gaji_diri_persen: newGaji, brand_persen: newBrand }),
-              });
-              fetchAll();
+              try {
+                const newBrand = 100 - newGaji;
+                await sbFetch('app_settings?id=eq.1', {
+                  method: 'PATCH',
+                  body: JSON.stringify({ gaji_diri_persen: newGaji, brand_persen: newBrand }),
+                });
+                fetchAll();
+              } catch (err) {
+                alert('Gagal update pengaturan:\n' + (err.message || err));
+              }
             }}
           />
         )}
@@ -200,25 +204,33 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
   const belumLunas = orders.filter((o) => o.status_pelunasan === 'DP');
 
   const updateStatusKerja = async (id, nextStatus) => {
-    await sbFetch(`orders?id=eq.${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status_pengerjaan: nextStatus }),
-    });
-    onRefresh();
+    try {
+      await sbFetch(`orders?id=eq.${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status_pengerjaan: nextStatus }),
+      });
+      onRefresh();
+    } catch (err) {
+      alert('Gagal update status:\n' + (err.message || err));
+    }
   };
 
   const lunasiOrder = async (order) => {
-    const tagihanTotal =
-      Number(order.harga_satuan) * Number(order.jumlah) - Number(order.potongan || 0);
-    await sbFetch(`orders?id=eq.${order.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        status_pelunasan: 'Lunas',
-        uang_masuk: tagihanTotal,
-        tanggal_pelunasan: new Date().toISOString().slice(0, 10),
-      }),
-    });
-    onRefresh();
+    try {
+      const tagihanTotal =
+        Number(order.harga_satuan) * Number(order.jumlah) - Number(order.potongan || 0);
+      await sbFetch(`orders?id=eq.${order.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status_pelunasan: 'Lunas',
+          uang_masuk: tagihanTotal,
+          tanggal_pelunasan: new Date().toISOString().slice(0, 10),
+        }),
+      });
+      onRefresh();
+    } catch (err) {
+      alert('Gagal melunasi order:\n' + (err.message || err));
+    }
   };
 
   return (
@@ -362,6 +374,7 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
 function HppTab({ products, packaging, settings, onRefresh }) {
   const [filterCat, setFilterCat] = useState('ALL');
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const [kategori, setKategori] = useState('WEARABLE');
   const [namaProduk, setNamaProduk] = useState('');
@@ -395,15 +408,20 @@ function HppTab({ products, packaging, settings, onRefresh }) {
 
   const handleSaveProduct = async (e) => {
     e.preventDefault();
-    const kode = generateNextCode(kategori);
-    await sbFetch('products', {
-      method: 'POST',
-      body: JSON.stringify([
-        {
+    if (!namaProduk.trim()) {
+      alert('Nama produk wajib diisi!');
+      return;
+    }
+    setSaving(true);
+    try {
+      const kode = generateNextCode(kategori);
+      await sbFetch('products', {
+        method: 'POST',
+        body: JSON.stringify({
           kode_produk: kode,
           kategori,
-          nama_produk: namaProduk,
-          nama_benang: namaBenang,
+          nama_produk: namaProduk.trim(),
+          nama_benang: namaBenang.trim(),
           biaya_kemasan: totalKemasan,
           biaya_benang: Number(biayaBenang || 0),
           biaya_hardware: Number(biayaHardware || 0),
@@ -411,20 +429,24 @@ function HppTab({ products, packaging, settings, onRefresh }) {
           biaya_ring: Number(biayaRing || 0),
           biaya_lain: Number(biayaLain || 0),
           harga_jual: Number(hargaJual || 0),
-        },
-      ]),
-    });
-    setShowForm(false);
-    setNamaProduk('');
-    setNamaBenang('');
-    setSelectedPkg([]);
-    setBiayaBenang('');
-    setBiayaHardware('');
-    setBiayaAksesoris('');
-    setBiayaRing('');
-    setBiayaLain('');
-    setHargaJual('');
-    onRefresh();
+        }),
+      });
+      setShowForm(false);
+      setNamaProduk('');
+      setNamaBenang('');
+      setSelectedPkg([]);
+      setBiayaBenang('');
+      setBiayaHardware('');
+      setBiayaAksesoris('');
+      setBiayaRing('');
+      setBiayaLain('');
+      setHargaJual('');
+      onRefresh();
+    } catch (err) {
+      alert('Gagal menyimpan produk:\n' + (err.message || err));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filtered = products.filter((p) => filterCat === 'ALL' || p.kategori === filterCat);
@@ -604,8 +626,12 @@ function HppTab({ products, packaging, settings, onRefresh }) {
                 Estimasi Margin: <b>{rp(Number(hargaJual || 0) - calcTotalHpp)}</b>
               </p>
             </div>
-            <button type="submit" className="bg-rose-500 px-4 py-2 rounded-xl font-bold">
-              Simpan
+            <button
+              type="submit"
+              disabled={saving}
+              className="bg-rose-500 px-4 py-2 rounded-xl font-bold disabled:opacity-50"
+            >
+              {saving ? 'Menyimpan...' : 'Simpan'}
             </button>
           </div>
         </form>
@@ -676,6 +702,8 @@ function HppTab({ products, packaging, settings, onRefresh }) {
 function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [subTab, setSubTab] = useState('order');
   const [showOrderForm, setShowOrderForm] = useState(false);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const [savingExp, setSavingExp] = useState(false);
 
   const [isCustom, setIsCustom] = useState(false);
   const [selectedCode, setSelectedCode] = useState('');
@@ -720,10 +748,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
   const handleSaveOrder = async (e) => {
     e.preventDefault();
-    await sbFetch('orders', {
-      method: 'POST',
-      body: JSON.stringify([
-        {
+    setSavingOrder(true);
+    try {
+      await sbFetch('orders', {
+        method: 'POST',
+        body: JSON.stringify({
           nama_pembeli: namaPembeli,
           asal_negara: asalNegara,
           no_wa: noWa,
@@ -742,37 +771,46 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
           uang_masuk: Number(uangMasuk || 0),
           status_pelunasan: statusPelunasan,
           status_pengerjaan: 'Belum Dikerjakan',
-        },
-      ]),
-    });
-    setShowOrderForm(false);
-    setNamaPembeli('');
-    setWarna('');
-    setNoteCustom('');
-    setPotongan(0);
-    setUangMasuk(0);
-    onRefresh();
+        }),
+      });
+      setShowOrderForm(false);
+      setNamaPembeli('');
+      setWarna('');
+      setNoteCustom('');
+      setPotongan(0);
+      setUangMasuk(0);
+      onRefresh();
+    } catch (err) {
+      alert('Gagal menyimpan orderan:\n' + (err.message || err));
+    } finally {
+      setSavingOrder(false);
+    }
   };
 
   const handleSaveExpense = async (e) => {
     e.preventDefault();
-    await sbFetch('expenses', {
-      method: 'POST',
-      body: JSON.stringify([
-        {
+    setSavingExp(true);
+    try {
+      await sbFetch('expenses', {
+        method: 'POST',
+        body: JSON.stringify({
           tipe: expTipe,
           nama_item: expNama,
           detail_warna_kode: expWarna,
           jumlah_satuan: Number(expQty || 1),
           nominal: Number(expNominal || 0),
-        },
-      ]),
-    });
-    setExpNama('');
-    setExpWarna('');
-    setExpQty(1);
-    setExpNominal('');
-    onRefresh();
+        }),
+      });
+      setExpNama('');
+      setExpWarna('');
+      setExpQty(1);
+      setExpNominal('');
+      onRefresh();
+    } catch (err) {
+      alert('Gagal menyimpan pengeluaran:\n' + (err.message || err));
+    } finally {
+      setSavingExp(false);
+    }
   };
 
   return (
@@ -863,43 +901,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     required
                     value={namaProduk}
                     onChange={(e) => setNamaProduk(e.target.value)}
-                    placeholder="Contoh: Custom Bow Crochet Bag"
+                    placeholder="Contoh: Tas Custom Bunga"
                     className="w-full border rounded-xl p-2 mt-0.5"
                   />
                 </div>
               )}
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="text-stone-500">HPP Satuan</label>
-                  <input
-                    type="number"
-                    value={hppSatuan}
-                    onChange={(e) => setHppSatuan(e.target.value)}
-                    className="w-full border rounded-xl p-2 mt-0.5"
-                  />
-                </div>
-                <div>
-                  <label className="text-stone-500">Harga Deal</label>
-                  <input
-                    type="number"
-                    required
-                    value={hargaSatuan}
-                    onChange={(e) => setHargaSatuan(e.target.value)}
-                    className="w-full border rounded-xl p-2 mt-0.5"
-                  />
-                </div>
-                <div>
-                  <label className="text-stone-500">Qty</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={jumlah}
-                    onChange={(e) => setJumlah(e.target.value)}
-                    className="w-full border rounded-xl p-2 mt-0.5"
-                  />
-                </div>
-              </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -912,18 +918,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   />
                 </div>
                 <div>
-                  <label className="text-stone-500">Negara</label>
+                  <label className="text-stone-500">Asal Negara</label>
                   <input
                     value={asalNegara}
                     onChange={(e) => setAsalNegara(e.target.value)}
                     className="w-full border rounded-xl p-2 mt-0.5"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-stone-500">No. WA / Sosmed</label>
+                  <label className="text-stone-500">No. WhatsApp</label>
                   <input
                     value={noWa}
                     onChange={(e) => setNoWa(e.target.value)}
@@ -931,7 +934,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   />
                 </div>
                 <div>
-                  <label className="text-stone-500">Warna Benang</label>
+                  <label className="text-stone-500">Warna / Motif</label>
                   <input
                     value={warna}
                     onChange={(e) => setWarna(e.target.value)}
@@ -941,18 +944,57 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               </div>
 
               <div>
-                <label className="text-stone-500">Alamat & Catatan Custom</label>
+                <label className="text-stone-500">Alamat Pengiriman</label>
+                <input
+                  value={alamat}
+                  onChange={(e) => setAlamat(e.target.value)}
+                  className="w-full border rounded-xl p-2 mt-0.5"
+                />
+              </div>
+
+              <div>
+                <label className="text-stone-500">Note Custom</label>
                 <input
                   value={noteCustom}
                   onChange={(e) => setNoteCustom(e.target.value)}
-                  placeholder="Request tali, deadline, alamat..."
                   className="w-full border rounded-xl p-2 mt-0.5"
                 />
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-stone-500">Diskon (Rp)</label>
+                  <label className="text-stone-500">HPP Satuan</label>
+                  <input
+                    type="number"
+                    value={hppSatuan}
+                    onChange={(e) => setHppSatuan(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
+                <div>
+                  <label className="text-stone-500">Harga Jual</label>
+                  <input
+                    type="number"
+                    value={hargaSatuan}
+                    onChange={(e) => setHargaSatuan(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
+                <div>
+                  <label className="text-stone-500">Jumlah</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={jumlah}
+                    onChange={(e) => setJumlah(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-stone-500">Potongan / Diskon</label>
                   <input
                     type="number"
                     value={potongan}
@@ -961,7 +1003,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   />
                 </div>
                 <div>
-                  <label className="text-stone-500">Ongkos Bantu</label>
+                  <label className="text-stone-500">Ongkos Jasa Bantu</label>
                   <input
                     type="number"
                     value={ongkosBantu}
@@ -970,32 +1012,20 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   />
                 </div>
                 <div>
-                  <label className="text-stone-500">Metode Bayar</label>
-                  <input
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    placeholder="BCA / PayPal / QRIS"
-                    className="w-full border rounded-xl p-2 mt-0.5"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 bg-emerald-50 p-2.5 rounded-xl">
-                <div>
-                  <label className="text-emerald-800 font-semibold">Uang Masuk (Rp)</label>
+                  <label className="text-stone-500">Uang Masuk / DP</label>
                   <input
                     type="number"
                     value={uangMasuk}
                     onChange={(e) => setUangMasuk(e.target.value)}
-                    className="w-full border rounded-xl p-2 mt-0.5 bg-white"
+                    className="w-full border rounded-xl p-2 mt-0.5"
                   />
                 </div>
                 <div>
-                  <label className="text-emerald-800 font-semibold">Status Bayar</label>
+                  <label className="text-stone-500">Status Bayar</label>
                   <select
                     value={statusPelunasan}
                     onChange={(e) => setStatusPelunasan(e.target.value)}
-                    className="w-full border rounded-xl p-2 mt-0.5 bg-white"
+                    className="w-full border rounded-xl p-2 mt-0.5"
                   >
                     <option value="DP">DP</option>
                     <option value="Lunas">Lunas</option>
@@ -1003,117 +1033,102 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
               </div>
 
+              <div>
+                <label className="text-stone-500">Metode Pembayaran</label>
+                <input
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value)}
+                  className="w-full border rounded-xl p-2 mt-0.5"
+                />
+              </div>
+
               <button
                 type="submit"
-                className="w-full bg-stone-900 text-white font-bold py-2.5 rounded-xl"
+                disabled={savingOrder}
+                className="w-full bg-rose-500 text-white font-bold py-2.5 rounded-xl disabled:opacity-50"
               >
-                Simpan Transaksi
+                {savingOrder ? 'Menyimpan...' : 'Simpan Orderan'}
               </button>
             </form>
           )}
 
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {orders.map((o) => (
               <div
                 key={o.id}
-                className="bg-white p-3.5 rounded-2xl border border-stone-100 shadow-sm text-xs"
+                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between"
               >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-sm text-stone-800">
-                        {o.nama_pembeli}
-                      </span>
-                      <span className="text-[10px] bg-stone-100 px-1.5 py-0.5 rounded text-stone-500">
-                        🌍 {o.asal_negara}
-                      </span>
-                    </div>
-                    <p className="text-stone-600 font-medium mt-0.5">
-                      {o.nama_produk} ({o.jumlah}x) {o.warna && `• ${o.warna}`}
-                    </p>
-                    <p className="text-[11px] text-stone-400 mt-0.5">
-                      {o.tanggal_pemesanan} • {o.payment_method || '-'}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-sm text-stone-800">
-                      {rp(o.harga_satuan * o.jumlah - o.potongan)}
-                    </p>
-                    <span
-                      className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        o.status_pelunasan === 'Lunas'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-700'
-                      }`}
-                    >
-                      {o.status_pelunasan} ({rp(o.uang_masuk)})
-                    </span>
-                  </div>
+                <div>
+                  <p className="font-bold text-sm">
+                    {o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)
+                  </p>
+                  <p className="text-stone-500">
+                    {o.payment_method} • {o.status_pelunasan} • {o.status_pengerjaan}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold text-rose-600">
+                    {rp(Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0))}
+                  </p>
+                  <p className="text-stone-400">Masuk: {rp(o.uang_masuk)}</p>
                 </div>
               </div>
             ))}
           </div>
         </>
       ) : (
-        <div className="space-y-4">
+        <>
           <form
             onSubmit={handleSaveExpense}
             className="bg-white p-4 rounded-2xl border border-stone-200 space-y-2.5 text-xs"
           >
-            <h3 className="font-bold text-sm">Catat Pengeluaran / Belanja Benang</h3>
+            <h3 className="font-bold text-sm text-stone-700">Catat Pengeluaran / Beli Benang</h3>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={expTipe}
                 onChange={(e) => setExpTipe(e.target.value)}
                 className="border rounded-xl p-2"
               >
-                <option value="BAHAN_BAKU">Pembelian Bahan Baku</option>
-                <option value="OPERASIONAL">Pengeluaran Usaha</option>
+                <option value="BAHAN_BAKU">Bahan Baku / Benang</option>
+                <option value="KEMASAN">Kemasan</option>
+                <option value="OPERASIONAL">Operasional / Lainnya</option>
               </select>
               <input
                 required
+                placeholder="Nama Item"
                 value={expNama}
                 onChange={(e) => setExpNama(e.target.value)}
-                placeholder={
-                  expTipe === 'BAHAN_BAKU' ? 'Nama Benang / Aksesoris' : 'Nama Pengeluaran'
-                }
                 className="border rounded-xl p-2"
               />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
               <input
+                placeholder="Warna / Kode"
                 value={expWarna}
                 onChange={(e) => setExpWarna(e.target.value)}
-                placeholder="Warna / Ket"
                 className="border rounded-xl p-2"
               />
               <input
                 type="number"
                 min="1"
+                placeholder="Jumlah"
                 value={expQty}
                 onChange={(e) => setExpQty(e.target.value)}
-                placeholder="Jumlah Gulung"
-                className="border rounded-xl p-2"
-              />
-              <input
-                type="number"
-                required
-                value={expNominal}
-                onChange={(e) => setExpNominal(e.target.value)}
-                placeholder="Total Nominal (Rp)"
                 className="border rounded-xl p-2"
               />
             </div>
-            {expTipe === 'BAHAN_BAKU' && expNominal > 0 && expQty > 0 && (
-              <p className="text-[11px] text-rose-600 font-medium">
-                Harga per satuan: {rp(expNominal / expQty)}
-              </p>
-            )}
+            <input
+              type="number"
+              required
+              placeholder="Total Nominal (Rp)"
+              value={expNominal}
+              onChange={(e) => setExpNominal(e.target.value)}
+              className="w-full border rounded-xl p-2"
+            />
             <button
               type="submit"
-              className="w-full bg-rose-500 text-white font-bold py-2.5 rounded-xl"
+              disabled={savingExp}
+              className="w-full bg-stone-800 text-white font-bold py-2.5 rounded-xl disabled:opacity-50"
             >
-              Simpan Pengeluaran
+              {savingExp ? 'Menyimpan...' : 'Simpan Pengeluaran'}
             </button>
           </form>
 
@@ -1121,169 +1136,86 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
             {expenses.map((e) => (
               <div
                 key={e.id}
-                className="bg-white p-3 rounded-xl border border-stone-100 flex justify-between items-center text-xs"
+                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between"
               >
                 <div>
-                  <span className="text-[10px] font-bold text-stone-400">
-                    {e.tipe} • {e.tanggal}
-                  </span>
-                  <p className="font-bold text-stone-800">
-                    {e.nama_item} {e.detail_warna_kode && `(${e.detail_warna_kode})`}
+                  <p className="font-bold text-sm">{e.nama_item}</p>
+                  <p className="text-stone-500">
+                    {e.tipe} {e.detail_warna_kode ? `• ${e.detail_warna_kode}` : ''} ({e.jumlah_satuan}x)
                   </p>
-                  {e.jumlah_satuan > 1 && (
-                    <p className="text-[11px] text-stone-400">
-                      {e.jumlah_satuan} pcs @ {rp(e.nominal / e.jumlah_satuan)}
-                    </p>
-                  )}
                 </div>
-                <p className="font-bold text-rose-600">-{rp(e.nominal)}</p>
+                <p className="font-bold text-rose-600">{rp(e.nominal)}</p>
               </div>
             ))}
           </div>
-        </div>
+        </>
       )}
     </div>
   );
 }
 
 function LaporanTab({ orders, expenses, settings, onUpdateSettings }) {
-  const [startDate, setStartDate] = useState('2026-07-01');
-  const [endDate, setEndDate] = useState('2026-12-31');
-  const [bebanListrik, setBebanListrik] = useState(0);
-  const [bebanSewa, setBebanSewa] = useState(0);
-  const [bebanAlat, setBebanAlat] = useState(0);
-  const [bebanLain, setBebanLain] = useState(0);
-  const [pajakPersen, setPajakPersen] = useState(0);
+  const [newGaji, setNewGaji] = useState(settings.gaji_diri_persen);
 
-  const filteredOrders = orders.filter(
-    (o) => o.tanggal_pemesanan >= startDate && o.tanggal_pemesanan <= endDate
-  );
-  const filteredExpenses = expenses.filter(
-    (e) => e.tanggal >= startDate && e.tanggal <= endDate
-  );
-
-  const penjualanBersih = filteredOrders.reduce(
-    (sum, o) => sum + (o.harga_satuan * o.jumlah - o.potongan - o.ongkos_jasa_bantu),
+  const totalOmzet = orders.reduce(
+    (acc, o) => acc + Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0),
     0
   );
-  const totalHpp = filteredOrders.reduce(
-    (sum, o) => sum + o.hpp_satuan * o.jumlah,
+  const totalHpp = orders.reduce(
+    (acc, o) => acc + Number(o.hpp_satuan || 0) * Number(o.jumlah),
     0
   );
-  const grossProfit = penjualanBersih - totalHpp;
-
-  const totalPengeluaranTercatat = filteredExpenses.reduce(
-    (sum, e) => sum + Number(e.nominal),
-    0
-  );
-  const totalBebanManual =
-    Number(bebanListrik) + Number(bebanSewa) + Number(bebanAlat) + Number(bebanLain);
-  const labaSebelumPajak = grossProfit - totalPengeluaranTercatat - totalBebanManual;
-  const nominalPajak =
-    labaSebelumPajak > 0 ? labaSebelumPajak * (Number(pajakPersen) / 100) : 0;
-  const nettProfit = labaSebelumPajak - nominalPajak;
+  const totalPengeluaran = expenses.reduce((acc, e) => acc + Number(e.nominal || 0), 0);
+  const labaKotor = totalOmzet - totalHpp;
+  const labaBersih = labaKotor - totalPengeluaran;
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="bg-white p-4 rounded-2xl border border-stone-100 flex justify-between items-center">
-        <div>
-          <p className="font-bold text-stone-800">Persentase Gaji Diri</p>
-          <p className="text-[11px] text-stone-400">
-            Sisa {100 - settings.gaji_diri_persen}% otomatis masuk Dana Brand
-          </p>
+    <div className="space-y-4">
+      <div className="bg-white p-4 rounded-2xl border border-stone-100 space-y-2.5 text-sm">
+        <h3 className="font-bold text-stone-800">Ringkasan Laba Rugi</h3>
+        <div className="flex justify-between">
+          <span className="text-stone-500">Total Omzet</span>
+          <span className="font-bold">{rp(totalOmzet)}</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex justify-between">
+          <span className="text-stone-500">Total HPP Terjual</span>
+          <span className="font-semibold text-stone-700">- {rp(totalHpp)}</span>
+        </div>
+        <div className="flex justify-between border-t pt-2">
+          <span className="text-stone-600 font-medium">Laba Kotor</span>
+          <span className="font-bold text-emerald-600">{rp(labaKotor)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-stone-500">Total Pengeluaran</span>
+          <span className="font-semibold text-rose-600">- {rp(totalPengeluaran)}</span>
+        </div>
+        <div className="flex justify-between border-t pt-2 text-base">
+          <span className="font-bold">Laba Bersih</span>
+          <span className="font-bold text-rose-700">{rp(labaBersih)}</span>
+        </div>
+      </div>
+
+      <div className="bg-white p-4 rounded-2xl border border-stone-100 space-y-3 text-xs">
+        <h3 className="font-bold text-sm text-stone-800">Pengaturan Split Margin</h3>
+        <p className="text-stone-500">
+          Saat ini: Gaji Diri <b>{settings.gaji_diri_persen}%</b> : Dana Brand{' '}
+          <b>{settings.brand_persen}%</b>
+        </p>
+        <div className="flex gap-2 items-center">
           <input
             type="number"
             min="0"
             max="100"
-            value={settings.gaji_diri_persen}
-            onChange={(e) => onUpdateSettings(Number(e.target.value))}
-            className="w-16 border rounded-xl p-1.5 text-center font-bold text-rose-600"
+            value={newGaji}
+            onChange={(e) => setNewGaji(Number(e.target.value))}
+            className="border rounded-xl p-2 w-24"
           />
-          <span className="font-bold">%</span>
-        </div>
-      </div>
-
-      <div className="bg-white p-4 rounded-2xl border border-stone-100 space-y-2">
-        <p className="font-bold text-stone-700">Periode Laporan Laba Rugi</p>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-[11px] text-stone-400">Periode Awal</label>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full border rounded-xl p-2 mt-0.5"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-stone-400">Periode Akhir</label>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full border rounded-xl p-2 mt-0.5"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white p-4 rounded-2xl border border-stone-100 space-y-2.5">
-        <div className="flex justify-between py-1">
-          <span className="text-stone-500">Penjualan (Pemasukan Bersih)</span>
-          <span className="font-semibold">{rp(penjualanBersih)}</span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-stone-100 pb-2.5">
-          <span className="text-stone-500">Harga Pokok Produksi (HPP)</span>
-          <span className="font-semibold text-rose-600">-{rp(totalHpp)}</span>
-        </div>
-        <div className="flex justify-between py-1 text-sm font-bold text-emerald-700">
-          <span>GROSS PROFIT</span>
-          <span>{rp(grossProfit)}</span>
-        </div>
-
-        <div className="pt-2 border-t border-stone-100 space-y-2">
-          <p className="font-bold text-stone-600">Beban Operasional & Tambahan</p>
-          <div className="flex justify-between items-center text-stone-500">
-            <span>Pengeluaran Tercatat (Tab Transaksi)</span>
-            <span className="font-semibold text-stone-700">
-              {rp(totalPengeluaranTercatat)}
-            </span>
-          </div>
-          {[
-            { label: 'Listrik & Internet', val: bebanListrik, set: setBebanListrik },
-            { label: 'Sewa Tempat', val: bebanSewa, set: setBebanSewa },
-            { label: 'Penyusutan Alat Rajut', val: bebanAlat, set: setBebanAlat },
-            { label: 'Biaya Lain-lain', val: bebanLain, set: setBebanLain },
-          ].map((b) => (
-            <div key={b.label} className="flex justify-between items-center">
-              <span className="text-stone-500">{b.label}</span>
-              <input
-                type="number"
-                value={b.val}
-                onChange={(e) => b.set(e.target.value)}
-                className="w-28 border rounded-lg p-1.5 text-right"
-              />
-            </div>
-          ))}
-          <div className="flex justify-between items-center">
-            <span className="text-stone-500">Pajak (%)</span>
-            <input
-              type="number"
-              value={pajakPersen}
-              onChange={(e) => setPajakPersen(e.target.value)}
-              className="w-20 border rounded-lg p-1.5 text-right"
-            />
-          </div>
-        </div>
-
-        <div className="mt-3 p-3.5 rounded-xl bg-stone-900 text-white flex justify-between items-center">
-          <div>
-            <p className="text-[11px] text-stone-400">NETT PROFIT BERSIH</p>
-            <p className="text-lg font-bold text-emerald-400">{rp(nettProfit)}</p>
-          </div>
-          <span className="text-2xl">📈</span>
+          <button
+            onClick={() => onUpdateSettings(newGaji)}
+            className="bg-rose-500 text-white font-bold px-4 py-2 rounded-xl"
+          >
+            Simpan Split
+          </button>
         </div>
       </div>
     </div>
