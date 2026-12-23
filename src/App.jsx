@@ -1653,10 +1653,14 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
   const totalOmzet = summary.omzet;
   const totalHpp = summary.totalHpp;
   const danaBrand = summary.danaBrand;
+  const totalPengeluaran = summary.totalPengeluaran;
+
   const sisaGajiDiri = totalOmzet - totalHpp - danaBrand;
+  const modalBrandDanHpp = danaBrand + totalHpp;
+  const sisaKasBrand = modalBrandDanHpp - totalPengeluaran;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-sm shadow-sm">
         <h3 className="font-bold text-base text-stone-800">Ringkasan Laba Rugi</h3>
         <div className="flex justify-between">
@@ -1676,6 +1680,32 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
         <div className="flex justify-between border-t pt-3 text-base">
           <span className="font-bold">Sisa Gaji Diri</span>
           <span className="font-bold text-rose-600">{rp(sisaGajiDiri)}</span>
+        </div>
+      </div>
+
+      <div className="bg-white p-5 rounded-2xl border border-amber-200 space-y-3 text-sm shadow-sm">
+        <h3 className="font-bold text-base text-amber-900">Kas Brand & HPP (Stok)</h3>
+        <div className="flex justify-between">
+          <span className="text-stone-500">Total HPP</span>
+          <span className="font-semibold">{rp(totalHpp)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-stone-500">Dana Brand ({settings.brand_persen}%)</span>
+          <span className="font-semibold text-amber-700">+ {rp(danaBrand)}</span>
+        </div>
+        <div className="flex justify-between border-t pt-2">
+          <span className="text-stone-600 font-medium">Total Kas Modal</span>
+          <span className="font-bold">{rp(modalBrandDanHpp)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-stone-500">Dikurangi: Pengeluaran / Stok</span>
+          <span className="font-semibold text-rose-600">- {rp(totalPengeluaran)}</span>
+        </div>
+        <div className="flex justify-between border-t pt-3 text-base">
+          <span className="font-bold">Sisa Kas Brand & HPP</span>
+          <span className={`font-bold ${sisaKasBrand >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            {rp(sisaKasBrand)}
+          </span>
         </div>
       </div>
 
