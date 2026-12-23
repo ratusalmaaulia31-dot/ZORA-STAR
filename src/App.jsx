@@ -828,6 +828,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [ongkosBantu, setOngkosBantu] = useState(0);
   const [uangMasuk, setUangMasuk] = useState(0);
   const [statusPelunasan, setStatusPelunasan] = useState('DP');
+  const [statusPengerjaan, setStatusPengerjaan] = useState('Belum Dikerjakan');
 
   const [expTipe, setExpTipe] = useState('BAHAN_BAKU');
   const [expNama, setExpNama] = useState('');
@@ -854,6 +855,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setOngkosBantu(0);
     setUangMasuk(0);
     setStatusPelunasan('DP');
+    setStatusPengerjaan('Belum Dikerjakan');
   };
 
   const resetExpForm = () => {
@@ -901,6 +903,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setOngkosBantu(Number(o.ongkos_jasa_bantu || 0));
     setUangMasuk(Number(o.uang_masuk || 0));
     setStatusPelunasan(o.status_pelunasan || 'DP');
+    setStatusPengerjaan(o.status_pengerjaan || 'Belum Dikerjakan');
     setSubTab('order');
     setShowOrderForm(true);
     setSelectedOrderDetail(null);
@@ -929,6 +932,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         ongkos_jasa_bantu: Number(ongkosBantu || 0),
         uang_masuk: Number(uangMasuk || 0),
         status_pelunasan: statusPelunasan,
+        status_pengerjaan: statusPengerjaan,
       };
 
       if (editingOrderId) {
@@ -939,7 +943,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       } else {
         await sbFetch('orders', {
           method: 'POST',
-          body: JSON.stringify({ ...payload, status_pengerjaan: 'Belum Dikerjakan' }),
+          body: JSON.stringify(payload),
         });
       }
       setShowOrderForm(false);
@@ -949,6 +953,21 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       alert('Gagal menyimpan orderan:\n' + (err.message || err));
     } finally {
       setSavingOrder(false);
+    }
+  };
+
+  const handleQuickStatus = async (id, nextStatus) => {
+    try {
+      await sbFetch(`orders?id=eq.${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status_pengerjaan: nextStatus }),
+      });
+      setSelectedOrderDetail((prev) =>
+        prev && prev.id === id ? { ...prev, status_pengerjaan: nextStatus } : prev
+      );
+      onRefresh();
+    } catch (err) {
+      alert('Gagal mengubah status pengerjaan:\n' + (err.message || err));
     }
   };
 
@@ -1251,6 +1270,19 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
               </div>
 
+              <div>
+                <label className="text-stone-600 font-semibold">Status Orderan / Pengerjaan</label>
+                <select
+                  value={statusPengerjaan}
+                  onChange={(e) => setStatusPengerjaan(e.target.value)}
+                  className="w-full border border-rose-200 bg-rose-50/40 rounded-xl p-2.5 mt-0.5 font-medium"
+                >
+                  <option value="Belum Dikerjakan">1. Belum Dikerjakan (Masuk Antrian Rajutan)</option>
+                  <option value="Proses Pengerjaan">2. Sedang Dikerjakan (Masuk Antrian Rajutan)</option>
+                  <option value="Selesai">3. Sudah Selesai</option>
+                </select>
+              </div>
+
               <div className="flex gap-2 pt-1">
                 {editingOrderId && (
                   <button
@@ -1295,7 +1327,18 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)
                       </p>
                       <p className="text-stone-500 mt-0.5">
-                        {o.payment_method} • {o.status_pelunasan} • {o.status_pengerjaan}
+                        {o.payment_method} • {o.status_pelunasan} •{' '}
+                        <span
+                          className={`font-semibold ${
+                            o.status_pengerjaan === 'Selesai'
+                              ? 'text-emerald-600'
+                              : o.status_pengerjaan === 'Proses Pengerjaan'
+                              ? 'text-amber-600'
+                              : 'text-rose-600'
+                          }`}
+                        >
+                          {o.status_pengerjaan}
+                        </span>
                       </p>
                     </div>
                     <div className="text-right">
@@ -1543,7 +1586,34 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               );
             })()}
 
-            <p className="text-center text-[10px] text-stone-400 pt-2">
+            {/* Ubah Status Cepat (Disembunyikan saat cetak struk) */}
+            <div className="pt-2 border-t border-stone-100 print:hidden">
+              <p className="text-[10px] font-semibold text-stone-500 mb-1.5">
+                Ubah Status Pengerjaan:
+              </p>
+              <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                {[
+                  { val: 'Belum Dikerjakan', label: 'Belum' },
+                  { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
+                  { val: 'Selesai', label: 'Selesai' },
+                ].map((st) => (
+                  <button
+                    key={st.val}
+                    type="button"
+                    onClick={() => handleQuickStatus(selectedOrderDetail.id, st.val)}
+                    className={`py-1.5 rounded-lg font-semibold border transition ${
+                      selectedOrderDetail.status_pengerjaan === st.val
+                        ? 'bg-rose-500 text-white border-rose-500'
+                        : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-center text-[10px] text-stone-400 pt-1">
               Terima kasih telah mendukung karya rajut ZORA STAR 🧶
             </p>
 
