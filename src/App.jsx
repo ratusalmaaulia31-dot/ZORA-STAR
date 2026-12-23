@@ -107,7 +107,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-800 pb-24 max-w-2xl mx-auto shadow-sm">
-      <header className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 py-4 sticky top-0 z-20 shadow-sm">
+      <header className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 py-4 sticky top-0 z-20 shadow-sm print:hidden">
         <div className="flex justify-between items-center">
           <div>
             <h1 className="font-bold text-lg tracking-wide">✨ ZORA STAR</h1>
@@ -120,7 +120,7 @@ export default function App() {
       </header>
 
       {errorMsg && (
-        <div className="m-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+        <div className="m-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 print:hidden">
           <b>Info Database:</b> {errorMsg}
         </div>
       )}
@@ -172,7 +172,7 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto bg-white border-t border-stone-200 flex justify-around py-2 px-1 z-30">
+      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto bg-white border-t border-stone-200 flex justify-around py-2 px-1 z-30 print:hidden">
         {[
           { id: 'dashboard', label: 'Dashboard', icon: '📊' },
           { id: 'hpp', label: 'Katalog HPP', icon: '🧮' },
@@ -379,12 +379,15 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
 function HppTab({ products, packaging, settings, onRefresh }) {
   const [filterCat, setFilterCat] = useState('ALL');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const [kategori, setKategori] = useState('WEARABLE');
+  const [kodeEdit, setKodeEdit] = useState('');
   const [namaProduk, setNamaProduk] = useState('');
   const [namaBenang, setNamaBenang] = useState('');
   const [selectedPkg, setSelectedPkg] = useState([]);
+  const [biayaKemasanManual, setBiayaKemasanManual] = useState(0);
   const [biayaBenang, setBiayaBenang] = useState('');
   const [biayaHardware, setBiayaHardware] = useState('');
   const [biayaAksesoris, setBiayaAksesoris] = useState('');
@@ -392,10 +395,13 @@ function HppTab({ products, packaging, settings, onRefresh }) {
   const [biayaLain, setBiayaLain] = useState('');
   const [hargaJual, setHargaJual] = useState('');
 
-  const totalKemasan = selectedPkg.reduce((sum, id) => {
-    const item = packaging.find((p) => p.id === id);
-    return sum + (item ? Number(item.harga) : 0);
-  }, 0);
+  const totalKemasan =
+    selectedPkg.length > 0
+      ? selectedPkg.reduce((sum, id) => {
+          const item = packaging.find((p) => p.id === id);
+          return sum + (item ? Number(item.harga) : 0);
+        }, 0)
+      : Number(biayaKemasanManual || 0);
 
   const calcTotalHpp =
     totalKemasan +
@@ -411,6 +417,50 @@ function HppTab({ products, packaging, settings, onRefresh }) {
     return `${prefix}${String(count).padStart(3, '0')}`;
   };
 
+  const resetForm = () => {
+    setEditingId(null);
+    setKodeEdit('');
+    setKategori('WEARABLE');
+    setNamaProduk('');
+    setNamaBenang('');
+    setSelectedPkg([]);
+    setBiayaKemasanManual(0);
+    setBiayaBenang('');
+    setBiayaHardware('');
+    setBiayaAksesoris('');
+    setBiayaRing('');
+    setBiayaLain('');
+    setHargaJual('');
+  };
+
+  const handleStartEdit = (p) => {
+    setEditingId(p.id);
+    setKodeEdit(p.kode_produk);
+    setKategori(p.kategori || 'WEARABLE');
+    setNamaProduk(p.nama_produk || '');
+    setNamaBenang(p.nama_benang || '');
+    setSelectedPkg([]);
+    setBiayaKemasanManual(Number(p.biaya_kemasan || 0));
+    setBiayaBenang(String(p.biaya_benang || ''));
+    setBiayaHardware(String(p.biaya_hardware || ''));
+    setBiayaAksesoris(String(p.biaya_aksesoris || ''));
+    setBiayaRing(String(p.biaya_ring || ''));
+    setBiayaLain(String(p.biaya_lain || ''));
+    setHargaJual(String(p.harga_jual || ''));
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteProduct = async (id, nama) => {
+    if (!window.confirm(`Yakin ingin menghapus produk "${nama}" dari Katalog HPP?`)) return;
+    try {
+      await sbFetch(`products?id=eq.${id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (err) {
+      alert('Gagal menghapus produk:\n' + (err.message || err));
+    }
+  };
+
   const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!namaProduk.trim()) {
@@ -419,33 +469,34 @@ function HppTab({ products, packaging, settings, onRefresh }) {
     }
     setSaving(true);
     try {
-      const kode = generateNextCode(kategori);
-      await sbFetch('products', {
-        method: 'POST',
-        body: JSON.stringify({
-          kode_produk: kode,
-          kategori,
-          nama_produk: namaProduk.trim(),
-          nama_benang: namaBenang.trim(),
-          biaya_kemasan: totalKemasan,
-          biaya_benang: Number(biayaBenang || 0),
-          biaya_hardware: Number(biayaHardware || 0),
-          biaya_aksesoris: Number(biayaAksesoris || 0),
-          biaya_ring: Number(biayaRing || 0),
-          biaya_lain: Number(biayaLain || 0),
-          harga_jual: Number(hargaJual || 0),
-        }),
-      });
+      const payload = {
+        kode_produk: editingId ? kodeEdit : generateNextCode(kategori),
+        kategori,
+        nama_produk: namaProduk.trim(),
+        nama_benang: namaBenang.trim(),
+        biaya_kemasan: totalKemasan,
+        biaya_benang: Number(biayaBenang || 0),
+        biaya_hardware: Number(biayaHardware || 0),
+        biaya_aksesoris: Number(biayaAksesoris || 0),
+        biaya_ring: Number(biayaRing || 0),
+        biaya_lain: Number(biayaLain || 0),
+        harga_jual: Number(hargaJual || 0),
+      };
+
+      if (editingId) {
+        await sbFetch(`products?id=eq.${editingId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await sbFetch('products', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      }
+
       setShowForm(false);
-      setNamaProduk('');
-      setNamaBenang('');
-      setSelectedPkg([]);
-      setBiayaBenang('');
-      setBiayaHardware('');
-      setBiayaAksesoris('');
-      setBiayaRing('');
-      setBiayaLain('');
-      setHargaJual('');
+      resetForm();
       onRefresh();
     } catch (err) {
       alert('Gagal menyimpan produk:\n' + (err.message || err));
@@ -473,10 +524,18 @@ function HppTab({ products, packaging, settings, onRefresh }) {
           ))}
         </div>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => {
+            if (showForm) {
+              setShowForm(false);
+              resetForm();
+            } else {
+              resetForm();
+              setShowForm(true);
+            }
+          }}
           className="bg-rose-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm"
         >
-          + Produk Baru
+          {showForm ? 'Tutup Form' : '+ Produk Baru'}
         </button>
       </div>
 
@@ -486,9 +545,11 @@ function HppTab({ products, packaging, settings, onRefresh }) {
           className="bg-white p-4 rounded-2xl border border-rose-200 space-y-3 shadow-sm"
         >
           <div className="flex justify-between items-center">
-            <h3 className="font-bold text-sm text-rose-700">Tambah Produk & Hitung HPP</h3>
+            <h3 className="font-bold text-sm text-rose-700">
+              {editingId ? 'Edit Produk & HPP' : 'Tambah Produk & Hitung HPP'}
+            </h3>
             <span className="text-xs font-mono bg-rose-50 text-rose-600 px-2 py-0.5 rounded">
-              Kode: {generateNextCode(kategori)}
+              Kode: {editingId ? kodeEdit : generateNextCode(kategori)}
             </span>
           </div>
 
@@ -556,6 +617,11 @@ function HppTab({ products, packaging, settings, onRefresh }) {
                 );
               })}
             </div>
+            {editingId && selectedPkg.length === 0 && biayaKemasanManual > 0 && (
+              <p className="text-[10px] text-amber-700 mt-1.5">
+                Menggunakan total kemasan sebelumnya ({rp(biayaKemasanManual)}). Centang ulang di atas jika ingin mengubah.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -631,13 +697,27 @@ function HppTab({ products, packaging, settings, onRefresh }) {
                 Estimasi Margin: <b>{rp(Number(hargaJual || 0) - calcTotalHpp)}</b>
               </p>
             </div>
-            <button
-              type="submit"
-              disabled={saving}
-              className="bg-rose-500 px-4 py-2 rounded-xl font-bold disabled:opacity-50"
-            >
-              {saving ? 'Menyimpan...' : 'Simpan'}
-            </button>
+            <div className="flex gap-2">
+              {editingId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    resetForm();
+                  }}
+                  className="bg-stone-700 px-3 py-2 rounded-xl font-bold"
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={saving}
+                className="bg-rose-500 px-4 py-2 rounded-xl font-bold disabled:opacity-50"
+              >
+                {saving ? 'Menyimpan...' : editingId ? 'Update' : 'Simpan'}
+              </button>
+            </div>
           </div>
         </form>
       )}
@@ -696,6 +776,21 @@ function HppTab({ products, packaging, settings, onRefresh }) {
                   <p className="font-semibold text-amber-700">{rp(brand)}</p>
                 </div>
               </div>
+
+              <div className="flex justify-end gap-2 mt-3 pt-2 border-t border-stone-100">
+                <button
+                  onClick={() => handleStartEdit(p)}
+                  className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium"
+                >
+                  ✏️ Edit
+                </button>
+                <button
+                  onClick={() => handleDeleteProduct(p.id, p.nama_produk)}
+                  className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium"
+                >
+                  🗑️ Hapus
+                </button>
+              </div>
             </div>
           );
         })}
@@ -707,6 +802,9 @@ function HppTab({ products, packaging, settings, onRefresh }) {
 function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [subTab, setSubTab] = useState('order');
   const [showOrderForm, setShowOrderForm] = useState(false);
+  const [editingOrderId, setEditingOrderId] = useState(null);
+  const [editingExpId, setEditingExpId] = useState(null);
+  const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
   const [savingOrder, setSavingOrder] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
 
@@ -734,6 +832,36 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [expQty, setExpQty] = useState(1);
   const [expNominal, setExpNominal] = useState('');
 
+  const resetOrderForm = () => {
+    setEditingOrderId(null);
+    setIsCustom(false);
+    setSelectedCode('');
+    setNamaProduk('');
+    setHppSatuan(0);
+    setHargaSatuan(0);
+    setJumlah(1);
+    setNamaPembeli('');
+    setAsalNegara('Indonesia');
+    setNoWa('');
+    setAlamat('');
+    setWarna('');
+    setNoteCustom('');
+    setPaymentMethod('Transfer BCA');
+    setPotongan(0);
+    setOngkosBantu(0);
+    setUangMasuk(0);
+    setStatusPelunasan('DP');
+  };
+
+  const resetExpForm = () => {
+    setEditingExpId(null);
+    setExpTipe('BAHAN_BAKU');
+    setExpNama('');
+    setExpWarna('');
+    setExpQty(1);
+    setExpNominal('');
+  };
+
   const handleSelectProduct = (code) => {
     setSelectedCode(code);
     const found = products.find((p) => p.kode_produk === code);
@@ -751,39 +879,68 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     }
   };
 
+  const handleStartEditOrder = (o) => {
+    setEditingOrderId(o.id);
+    setIsCustom(!!o.is_custom || o.kode_produk === 'CUSTOM');
+    setSelectedCode(o.kode_produk || '');
+    setNamaProduk(o.nama_produk || '');
+    setHppSatuan(Number(o.hpp_satuan || 0));
+    setHargaSatuan(Number(o.harga_satuan || 0));
+    setJumlah(Number(o.jumlah || 1));
+    setNamaPembeli(o.nama_pembeli || '');
+    setAsalNegara(o.asal_negara || 'Indonesia');
+    setNoWa(o.no_wa || '');
+    setAlamat(o.alamat || '');
+    setWarna(o.warna || '');
+    setNoteCustom(o.note_custom || '');
+    setPaymentMethod(o.payment_method || 'Transfer BCA');
+    setPotongan(Number(o.potongan || 0));
+    setOngkosBantu(Number(o.ongkos_jasa_bantu || 0));
+    setUangMasuk(Number(o.uang_masuk || 0));
+    setStatusPelunasan(o.status_pelunasan || 'DP');
+    setSubTab('order');
+    setShowOrderForm(true);
+    setSelectedOrderDetail(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSaveOrder = async (e) => {
     e.preventDefault();
     setSavingOrder(true);
     try {
-      await sbFetch('orders', {
-        method: 'POST',
-        body: JSON.stringify({
-          nama_pembeli: namaPembeli,
-          asal_negara: asalNegara,
-          no_wa: noWa,
-          alamat,
-          kode_produk: isCustom ? 'CUSTOM' : selectedCode,
-          nama_produk: namaProduk,
-          is_custom: isCustom,
-          hpp_satuan: Number(hppSatuan || 0),
-          harga_satuan: Number(hargaSatuan || 0),
-          jumlah: Number(jumlah || 1),
-          warna,
-          note_custom: noteCustom,
-          payment_method: paymentMethod,
-          potongan: Number(potongan || 0),
-          ongkos_jasa_bantu: Number(ongkosBantu || 0),
-          uang_masuk: Number(uangMasuk || 0),
-          status_pelunasan: statusPelunasan,
-          status_pengerjaan: 'Belum Dikerjakan',
-        }),
-      });
+      const payload = {
+        nama_pembeli: namaPembeli,
+        asal_negara: asalNegara,
+        no_wa: noWa,
+        alamat,
+        kode_produk: isCustom ? 'CUSTOM' : selectedCode,
+        nama_produk: namaProduk,
+        is_custom: isCustom,
+        hpp_satuan: Number(hppSatuan || 0),
+        harga_satuan: Number(hargaSatuan || 0),
+        jumlah: Number(jumlah || 1),
+        warna,
+        note_custom: noteCustom,
+        payment_method: paymentMethod,
+        potongan: Number(potongan || 0),
+        ongkos_jasa_bantu: Number(ongkosBantu || 0),
+        uang_masuk: Number(uangMasuk || 0),
+        status_pelunasan: statusPelunasan,
+      };
+
+      if (editingOrderId) {
+        await sbFetch(`orders?id=eq.${editingOrderId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await sbFetch('orders', {
+          method: 'POST',
+          body: JSON.stringify({ ...payload, status_pengerjaan: 'Belum Dikerjakan' }),
+        });
+      }
       setShowOrderForm(false);
-      setNamaPembeli('');
-      setWarna('');
-      setNoteCustom('');
-      setPotongan(0);
-      setUangMasuk(0);
+      resetOrderForm();
       onRefresh();
     } catch (err) {
       alert('Gagal menyimpan orderan:\n' + (err.message || err));
@@ -796,30 +953,47 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     if (!window.confirm(`Yakin ingin menghapus orderan "${nama}"?`)) return;
     try {
       await sbFetch(`orders?id=eq.${id}`, { method: 'DELETE' });
+      if (selectedOrderDetail && selectedOrderDetail.id === id) setSelectedOrderDetail(null);
       onRefresh();
     } catch (err) {
       alert('Gagal menghapus orderan:\n' + (err.message || err));
     }
   };
 
+  const handleStartEditExpense = (ex) => {
+    setEditingExpId(ex.id);
+    setExpTipe(ex.tipe || 'BAHAN_BAKU');
+    setExpNama(ex.nama_item || '');
+    setExpWarna(ex.detail_warna_kode || '');
+    setExpQty(Number(ex.jumlah_satuan || 1));
+    setExpNominal(String(ex.nominal || ''));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSaveExpense = async (e) => {
     e.preventDefault();
     setSavingExp(true);
     try {
-      await sbFetch('expenses', {
-        method: 'POST',
-        body: JSON.stringify({
-          tipe: expTipe,
-          nama_item: expNama,
-          detail_warna_kode: expWarna,
-          jumlah_satuan: Number(expQty || 1),
-          nominal: Number(expNominal || 0),
-        }),
-      });
-      setExpNama('');
-      setExpWarna('');
-      setExpQty(1);
-      setExpNominal('');
+      const payload = {
+        tipe: expTipe,
+        nama_item: expNama,
+        detail_warna_kode: expWarna,
+        jumlah_satuan: Number(expQty || 1),
+        nominal: Number(expNominal || 0),
+      };
+
+      if (editingExpId) {
+        await sbFetch(`expenses?id=eq.${editingExpId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await sbFetch('expenses', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      }
+      resetExpForm();
       onRefresh();
     } catch (err) {
       alert('Gagal menyimpan pengeluaran:\n' + (err.message || err));
@@ -840,7 +1014,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 bg-stone-200/70 p-1 rounded-xl text-xs font-semibold">
+      <div className="flex gap-2 bg-stone-200/70 p-1 rounded-xl text-xs font-semibold print:hidden">
         <button
           onClick={() => setSubTab('order')}
           className={`flex-1 py-2 rounded-lg ${
@@ -860,12 +1034,20 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       </div>
 
       {subTab === 'order' ? (
-        <>
+        <div className="space-y-3 print:hidden">
           <button
-            onClick={() => setShowOrderForm(!showOrderForm)}
+            onClick={() => {
+              if (showOrderForm) {
+                setShowOrderForm(false);
+                resetOrderForm();
+              } else {
+                resetOrderForm();
+                setShowOrderForm(true);
+              }
+            }}
             className="w-full bg-rose-500 text-white text-xs font-bold py-3 rounded-xl shadow-sm"
           >
-            + Catat Orderan Baru
+            {showOrderForm ? 'Tutup Form Orderan' : '+ Catat Orderan Baru'}
           </button>
 
           {showOrderForm && (
@@ -874,7 +1056,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               className="bg-white p-4 rounded-2xl border border-rose-200 space-y-3 text-xs"
             >
               <div className="flex items-center justify-between bg-stone-50 p-2 rounded-xl">
-                <span className="font-semibold">Tipe Pesanan:</span>
+                <span className="font-semibold">
+                  {editingOrderId ? 'Edit Orderan:' : 'Tipe Pesanan:'}
+                </span>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -1067,53 +1251,104 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 />
               </div>
 
-              <button
-                type="submit"
-                disabled={savingOrder}
-                className="w-full bg-rose-500 text-white font-bold py-2.5 rounded-xl disabled:opacity-50"
-              >
-                {savingOrder ? 'Menyimpan...' : 'Simpan Orderan'}
-              </button>
+              <div className="flex gap-2">
+                {editingOrderId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOrderForm(false);
+                      resetOrderForm();
+                    }}
+                    className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl"
+                  >
+                    Batal
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={savingOrder}
+                  className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl disabled:opacity-50"
+                >
+                  {savingOrder
+                    ? 'Menyimpan...'
+                    : editingOrderId
+                    ? 'Update Orderan'
+                    : 'Simpan Orderan'}
+                </button>
+              </div>
             </form>
           )}
 
           <div className="space-y-2">
-            {orders.map((o) => (
-              <div
-                key={o.id}
-                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between items-start gap-2"
-              >
-                <div>
-                  <p className="font-bold text-sm">
-                    {o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)
-                  </p>
-                  <p className="text-stone-500">
-                    {o.payment_method} • {o.status_pelunasan} • {o.status_pengerjaan}
-                  </p>
+            {orders.map((o) => {
+              const total =
+                Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
+              return (
+                <div
+                  key={o.id}
+                  onClick={() => setSelectedOrderDetail(o)}
+                  className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs cursor-pointer hover:border-rose-200 transition shadow-sm"
+                >
+                  <div className="flex justify-between items-start gap-2">
+                    <div>
+                      <p className="font-bold text-sm text-stone-800">
+                        {o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)
+                      </p>
+                      <p className="text-stone-500 mt-0.5">
+                        {o.payment_method} • {o.status_pelunasan} • {o.status_pengerjaan}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-bold text-rose-600">{rp(total)}</p>
+                      <p className="text-stone-400">Masuk: {rp(o.uang_masuk)}</p>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-1.5 mt-2.5 pt-2 border-t border-stone-100">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedOrderDetail(o);
+                      }}
+                      className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-medium"
+                    >
+                      👁️ Detail & Struk
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleStartEditOrder(o);
+                      }}
+                      className="text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-lg font-medium"
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteOrder(o.id, `${o.nama_pembeli} (${o.nama_produk})`);
+                      }}
+                      className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg font-medium"
+                    >
+                      🗑️ Hapus
+                    </button>
+                  </div>
                 </div>
-                <div className="text-right flex flex-col items-end gap-1">
-                  <p className="font-bold text-rose-600">
-                    {rp(Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0))}
-                  </p>
-                  <p className="text-stone-400">Masuk: {rp(o.uang_masuk)}</p>
-                  <button
-                    onClick={() => handleDeleteOrder(o.id, `${o.nama_pembeli} (${o.nama_produk})`)}
-                    className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg mt-1 font-medium"
-                  >
-                    🗑️ Hapus
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </>
+        </div>
       ) : (
-        <>
+        <div className="space-y-3 print:hidden">
           <form
             onSubmit={handleSaveExpense}
             className="bg-white p-4 rounded-2xl border border-stone-200 space-y-2.5 text-xs"
           >
-            <h3 className="font-bold text-sm text-stone-700">Catat Pengeluaran / Beli Benang</h3>
+            <h3 className="font-bold text-sm text-stone-700">
+              {editingExpId ? 'Edit Pengeluaran' : 'Catat Pengeluaran / Beli Benang'}
+            </h3>
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={expTipe}
@@ -1154,40 +1389,189 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               onChange={(e) => setExpNominal(e.target.value)}
               className="w-full border rounded-xl p-2"
             />
-            <button
-              type="submit"
-              disabled={savingExp}
-              className="w-full bg-stone-800 text-white font-bold py-2.5 rounded-xl disabled:opacity-50"
-            >
-              {savingExp ? 'Menyimpan...' : 'Simpan Pengeluaran'}
-            </button>
+            <div className="flex gap-2">
+              {editingExpId && (
+                <button
+                  type="button"
+                  onClick={resetExpForm}
+                  className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl"
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingExp}
+                className="flex-1 bg-stone-800 text-white font-bold py-2.5 rounded-xl disabled:opacity-50"
+              >
+                {savingExp
+                  ? 'Menyimpan...'
+                  : editingExpId
+                  ? 'Update Pengeluaran'
+                  : 'Simpan Pengeluaran'}
+              </button>
+            </div>
           </form>
 
           <div className="space-y-2">
-            {expenses.map((e) => (
+            {expenses.map((ex) => (
               <div
-                key={e.id}
+                key={ex.id}
                 className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between items-center gap-2"
               >
                 <div>
-                  <p className="font-bold text-sm">{e.nama_item}</p>
+                  <p className="font-bold text-sm">{ex.nama_item}</p>
                   <p className="text-stone-500">
-                    {e.tipe} {e.detail_warna_kode ? `• ${e.detail_warna_kode}` : ''} ({e.jumlah_satuan}x)
+                    {ex.tipe} {ex.detail_warna_kode ? `• ${ex.detail_warna_kode}` : ''} ({ex.jumlah_satuan}x)
                   </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                  <p className="font-bold text-rose-600">{rp(e.nominal)}</p>
-                  <button
-                    onClick={() => handleDeleteExpense(e.id, e.nama_item)}
-                    className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg font-medium"
-                  >
-                    🗑️ Hapus
-                  </button>
+                <div className="flex flex-col items-end gap-1.5">
+                  <p className="font-bold text-rose-600">{rp(ex.nominal)}</p>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => handleStartEditExpense(ex)}
+                      className="text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-lg font-medium"
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteExpense(ex.id, ex.nama_item)}
+                      className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg font-medium"
+                    >
+                      🗑️ Hapus
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
-        </>
+        </div>
+      )}
+
+      {/* Modal Detail Transaksi & Cetak Struk */}
+      {selectedOrderDetail && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
+          <div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-3 text-xs print:shadow-none print:max-w-full print:rounded-none">
+            <div className="text-center border-b border-dashed border-stone-300 pb-3">
+              <h2 className="font-bold text-base tracking-wide text-rose-600">
+                ✨ ZORA STAR
+              </h2>
+              <p className="text-[11px] text-stone-500">Crochet Studio — Struk Pesanan</p>
+              <p className="text-[10px] text-stone-400 mt-0.5">
+                {selectedOrderDetail.tanggal_pemesanan || new Date().toISOString().slice(0, 10)}
+              </p>
+            </div>
+
+            <div className="space-y-1 text-[11px]">
+              <div className="flex justify-between">
+                <span className="text-stone-500">Pembeli</span>
+                <span className="font-semibold">{selectedOrderDetail.nama_pembeli}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Negara</span>
+                <span>{selectedOrderDetail.asal_negara || 'Indonesia'}</span>
+              </div>
+              {selectedOrderDetail.no_wa && (
+                <div className="flex justify-between">
+                  <span className="text-stone-500">No. WA</span>
+                  <span>{selectedOrderDetail.no_wa}</span>
+                </div>
+              )}
+              {selectedOrderDetail.alamat && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-stone-500 shrink-0">Alamat</span>
+                  <span className="text-right">{selectedOrderDetail.alamat}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-b border-dashed border-stone-300 py-2.5 space-y-1">
+              <p className="font-bold text-sm">
+                {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
+              </p>
+              <p className="text-stone-500">
+                Kode: {selectedOrderDetail.kode_produk || 'CUSTOM'}
+              </p>
+              {selectedOrderDetail.warna && (
+                <p className="text-stone-600">Warna: {selectedOrderDetail.warna}</p>
+              )}
+              {selectedOrderDetail.note_custom && (
+                <p className="text-stone-600">Catatan: {selectedOrderDetail.note_custom}</p>
+              )}
+            </div>
+
+            {(() => {
+              const subtotal =
+                Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
+              const diskon = Number(selectedOrderDetail.potongan || 0);
+              const total = subtotal - diskon;
+              const masuk = Number(selectedOrderDetail.uang_masuk || 0);
+              const sisa = Math.max(0, total - masuk);
+              return (
+                <div className="space-y-1 text-[11px]">
+                  <div className="flex justify-between">
+                    <span className="text-stone-500">Harga Satuan</span>
+                    <span>{rp(selectedOrderDetail.harga_satuan)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-stone-500">Subtotal ({selectedOrderDetail.jumlah}x)</span>
+                    <span>{rp(subtotal)}</span>
+                  </div>
+                  {diskon > 0 && (
+                    <div className="flex justify-between text-rose-600">
+                      <span>Potongan / Diskon</span>
+                      <span>- {rp(diskon)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-bold text-sm pt-1 border-t">
+                    <span>Total Tagihan</span>
+                    <span>{rp(total)}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-700 font-semibold">
+                    <span>Sudah Dibayar ({selectedOrderDetail.payment_method})</span>
+                    <span>{rp(masuk)}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-rose-600">
+                    <span>Sisa Tagihan</span>
+                    <span>{rp(sisa)}</span>
+                  </div>
+                  <div className="flex justify-between pt-1 text-[10px] text-stone-500">
+                    <span>Status: {selectedOrderDetail.status_pelunasan}</span>
+                    <span>Pengerjaan: {selectedOrderDetail.status_pengerjaan}</span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            <p className="text-center text-[10px] text-stone-400 pt-2">
+              Terima kasih telah mendukung karya rajut ZORA STAR 🧶
+            </p>
+
+            <div className="flex gap-2 pt-2 print:hidden">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl"
+              >
+                🖨️ Cetak Struk
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStartEditOrder(selectedOrderDetail)}
+                className="bg-stone-100 text-stone-700 font-bold px-3 py-2.5 rounded-xl"
+              >
+                ✏️
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedOrderDetail(null)}
+                className="bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
