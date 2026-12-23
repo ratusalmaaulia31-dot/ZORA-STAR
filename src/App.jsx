@@ -106,26 +106,26 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-800 pb-24 max-w-2xl mx-auto shadow-sm">
-      <header className="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 py-4 sticky top-0 z-20 shadow-sm print:hidden">
-        <div className="flex justify-between items-center">
+    <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
+      <header className="w-full bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 md:px-8 py-4 sticky top-0 z-20 shadow-sm print:hidden">
+        <div className="w-full flex justify-between items-center">
           <div>
-            <h1 className="font-bold text-lg tracking-wide">✨ ZORA STAR</h1>
+            <h1 className="font-bold text-lg md:text-xl tracking-wide">✨ ZORA STAR</h1>
             <p className="text-xs text-rose-100">Crochet Studio & HPP Manager</p>
           </div>
-          <div className="text-right text-xs bg-white/15 px-3 py-1.5 rounded-full">
+          <div className="text-right text-xs bg-white/15 px-3.5 py-1.5 rounded-full font-medium">
             Split {settings.gaji_diri_persen}% : {settings.brand_persen}%
           </div>
         </div>
       </header>
 
       {errorMsg && (
-        <div className="m-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 print:hidden">
+        <div className="m-4 md:mx-8 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 print:hidden">
           <b>Info Database:</b> {errorMsg}
         </div>
       )}
 
-      <main className="p-4">
+      <main className="w-full p-4 md:px-8 md:py-6">
         {activeTab === 'dashboard' && (
           <DashboardTab
             orders={orders}
@@ -172,7 +172,7 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 max-w-2xl mx-auto bg-white border-t border-stone-200 flex justify-around py-2 px-1 z-30 print:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 w-full bg-white border-t border-stone-200 flex justify-around py-2.5 px-2 md:px-8 z-30 shadow-lg print:hidden">
         {[
           { id: 'dashboard', label: 'Dashboard', icon: '📊' },
           { id: 'hpp', label: 'Katalog HPP', icon: '🧮' },
@@ -184,14 +184,14 @@ export default function App() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center py-1 px-3 rounded-xl transition ${
+              className={`flex flex-col md:flex-row md:gap-2 items-center justify-center py-1.5 px-4 md:px-6 rounded-xl transition ${
                 active
                   ? 'text-rose-600 bg-rose-50 font-semibold'
                   : 'text-stone-400 hover:text-stone-600'
               }`}
             >
-              <span className="text-base mb-0.5">{tab.icon}</span>
-              <span className="text-[11px]">{tab.label}</span>
+              <span className="text-base mb-0.5 md:mb-0">{tab.icon}</span>
+              <span className="text-[11px] md:text-sm">{tab.label}</span>
             </button>
           );
         })}
@@ -235,90 +235,92 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="bg-white p-3.5 rounded-2xl border border-stone-100 shadow-sm">
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
+        <div className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm">
           <p className="text-xs text-stone-400">Perkiraan Omzet</p>
-          <p className="text-base font-bold text-stone-800 mt-0.5">{rp(summary.omzet)}</p>
+          <p className="text-base md:text-lg font-bold text-stone-800 mt-1">{rp(summary.omzet)}</p>
         </div>
-        <div className="bg-white p-3.5 rounded-2xl border border-stone-100 shadow-sm">
+        <div className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm">
           <p className="text-xs text-stone-400">Uang Masuk / DP</p>
-          <p className="text-base font-bold text-emerald-600 mt-0.5">{rp(summary.uangMasuk)}</p>
+          <p className="text-base md:text-lg font-bold text-emerald-600 mt-1">{rp(summary.uangMasuk)}</p>
         </div>
-        <div className="bg-stone-100 p-3.5 rounded-2xl border border-stone-200 col-span-2">
-          <p className="text-xs text-stone-600 font-medium">Total HPP (Modal Produksi)</p>
-          <p className="text-base font-bold text-stone-800 mt-0.5">{rp(summary.totalHpp)}</p>
+        <div className="bg-stone-100 p-4 rounded-2xl border border-stone-200 col-span-2 md:col-span-1">
+          <p className="text-xs text-stone-600 font-medium">Total HPP</p>
+          <p className="text-base md:text-lg font-bold text-stone-800 mt-1">{rp(summary.totalHpp)}</p>
         </div>
-        <div className="bg-rose-50 p-3.5 rounded-2xl border border-rose-100">
+        <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
           <p className="text-xs text-rose-600 font-medium">
             Gaji Diri ({settings.gaji_diri_persen}%)
           </p>
-          <p className="text-base font-bold text-rose-700 mt-0.5">{rp(summary.gajiDiri)}</p>
+          <p className="text-base md:text-lg font-bold text-rose-700 mt-1">{rp(summary.gajiDiri)}</p>
         </div>
-        <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-100">
+        <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100">
           <p className="text-xs text-amber-700 font-medium">
             Dana Brand ({settings.brand_persen}%)
           </p>
-          <p className="text-base font-bold text-amber-800 mt-0.5">{rp(summary.danaBrand)}</p>
+          <p className="text-base md:text-lg font-bold text-amber-800 mt-1">{rp(summary.danaBrand)}</p>
         </div>
       </div>
 
       <section>
-        <div className="flex justify-between items-center mb-2.5">
-          <h2 className="font-bold text-sm text-stone-700">
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="font-bold text-sm md:text-base text-stone-700">
             🧶 Antrian Rajutan ({antrian.length})
           </h2>
         </div>
         {antrian.length === 0 ? (
-          <p className="text-xs text-stone-400 bg-white p-4 rounded-xl text-center">
+          <p className="text-xs text-stone-400 bg-white p-6 rounded-2xl border border-stone-100 text-center">
             Semua pesanan sudah selesai dirajut!
           </p>
         ) : (
-          <div className="space-y-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {antrian.map((o) => (
               <div
                 key={o.id}
-                className="bg-white p-3.5 rounded-2xl border border-stone-100 shadow-sm"
+                className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm flex flex-col justify-between"
               >
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                      {o.kode_produk || 'CUSTOM'}
+                <div>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
+                        {o.kode_produk || 'CUSTOM'}
+                      </span>
+                      <h3 className="font-bold text-sm mt-1">
+                        {o.nama_produk} ({o.jumlah}x)
+                      </h3>
+                      <p className="text-xs text-stone-500">
+                        Pembeli:{' '}
+                        <span className="font-medium text-stone-700">{o.nama_pembeli}</span> (
+                        {o.asal_negara})
+                      </p>
+                    </div>
+                    <span
+                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
+                        o.status_pengerjaan === 'Proses Pengerjaan'
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-stone-100 text-stone-600'
+                      }`}
+                    >
+                      {o.status_pengerjaan}
                     </span>
-                    <h3 className="font-bold text-sm mt-1">
-                      {o.nama_produk} ({o.jumlah}x)
-                    </h3>
-                    <p className="text-xs text-stone-500">
-                      Pembeli:{' '}
-                      <span className="font-medium text-stone-700">{o.nama_pembeli}</span> (
-                      {o.asal_negara})
-                    </p>
                   </div>
-                  <span
-                    className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
-                      o.status_pengerjaan === 'Proses Pengerjaan'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-stone-100 text-stone-600'
-                    }`}
-                  >
-                    {o.status_pengerjaan}
-                  </span>
+                  {(o.warna || o.note_custom) && (
+                    <div className="mt-2.5 text-xs bg-stone-50 p-2.5 rounded-lg text-stone-600">
+                      {o.warna && (
+                        <p>
+                          <b>Warna:</b> {o.warna}
+                        </p>
+                      )}
+                      {o.note_custom && (
+                        <p>
+                          <b>Note:</b> {o.note_custom}
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                {(o.warna || o.note_custom) && (
-                  <div className="mt-2 text-xs bg-stone-50 p-2 rounded-lg text-stone-600">
-                    {o.warna && (
-                      <p>
-                        <b>Warna:</b> {o.warna}
-                      </p>
-                    )}
-                    {o.note_custom && (
-                      <p>
-                        <b>Note:</b> {o.note_custom}
-                      </p>
-                    )}
-                  </div>
-                )}
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3.5 flex gap-2">
                   {o.status_pengerjaan === 'Belum Dikerjakan' && (
                     <button
                       onClick={() => updateStatusKerja(o.id, 'Proses Pengerjaan')}
@@ -341,10 +343,10 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
       </section>
 
       <section>
-        <h2 className="font-bold text-sm text-stone-700 mb-2.5">
+        <h2 className="font-bold text-sm md:text-base text-stone-700 mb-3">
           💳 Menunggu Pelunasan ({belumLunas.length})
         </h2>
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {belumLunas.map((o) => {
             const total =
               Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
@@ -352,7 +354,7 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
             return (
               <div
                 key={o.id}
-                className="bg-white p-3.5 rounded-2xl border border-amber-100 flex justify-between items-center"
+                className="bg-white p-4 rounded-2xl border border-amber-100 flex justify-between items-center shadow-sm"
               >
                 <div>
                   <p className="font-bold text-sm">{o.nama_pembeli}</p>
@@ -363,7 +365,7 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
                 </div>
                 <button
                   onClick={() => lunasiOrder(o)}
-                  className="bg-stone-800 text-white text-xs font-medium px-3 py-2 rounded-xl"
+                  className="bg-stone-800 text-white text-xs font-medium px-3.5 py-2 rounded-xl"
                 >
                   Set Lunas
                 </button>
@@ -515,7 +517,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
             <button
               key={c}
               onClick={() => setFilterCat(c)}
-              className={`px-3 py-1.5 rounded-lg ${
+              className={`px-3 md:px-4 py-1.5 rounded-lg ${
                 filterCat === c ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-600'
               }`}
             >
@@ -533,7 +535,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
               setShowForm(true);
             }
           }}
-          className="bg-rose-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm"
+          className="bg-rose-500 text-white text-xs md:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm"
         >
           {showForm ? 'Tutup Form' : '+ Produk Baru'}
         </button>
@@ -542,18 +544,18 @@ function HppTab({ products, packaging, settings, onRefresh }) {
       {showForm && (
         <form
           onSubmit={handleSaveProduct}
-          className="bg-white p-4 rounded-2xl border border-rose-200 space-y-3 shadow-sm"
+          className="bg-white p-5 rounded-2xl border border-rose-200 space-y-3 shadow-sm"
         >
           <div className="flex justify-between items-center">
-            <h3 className="font-bold text-sm text-rose-700">
+            <h3 className="font-bold text-sm md:text-base text-rose-700">
               {editingId ? 'Edit Produk & HPP' : 'Tambah Produk & Hitung HPP'}
             </h3>
-            <span className="text-xs font-mono bg-rose-50 text-rose-600 px-2 py-0.5 rounded">
+            <span className="text-xs font-mono bg-rose-50 text-rose-600 px-2.5 py-0.5 rounded">
               Kode: {editingId ? kodeEdit : generateNextCode(kategori)}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
               <label className="text-[11px] text-stone-500">Kategori</label>
               <select
@@ -575,30 +577,29 @@ function HppTab({ products, packaging, settings, onRefresh }) {
                 className="w-full border rounded-xl p-2 text-xs mt-0.5"
               />
             </div>
+            <div>
+              <label className="text-[11px] text-stone-500">Jenis Benang yang Dipakai</label>
+              <input
+                value={namaBenang}
+                onChange={(e) => setNamaBenang(e.target.value)}
+                placeholder="Milk cotton, messy yarn..."
+                className="w-full border rounded-xl p-2 text-xs mt-0.5"
+              />
+            </div>
           </div>
 
-          <div>
-            <label className="text-[11px] text-stone-500">Jenis Benang yang Dipakai</label>
-            <input
-              value={namaBenang}
-              onChange={(e) => setNamaBenang(e.target.value)}
-              placeholder="Milk cotton, messy yarn..."
-              className="w-full border rounded-xl p-2 text-xs mt-0.5"
-            />
-          </div>
-
-          <div className="bg-amber-50/70 p-3 rounded-xl border border-amber-100">
+          <div className="bg-amber-50/70 p-3.5 rounded-xl border border-amber-100">
             <div className="flex justify-between text-xs font-semibold text-amber-900 mb-2">
               <span>Checklist Kemasan</span>
               <span>Total: {rp(totalKemasan)}</span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               {packaging.map((pkg) => {
                 const checked = selectedPkg.includes(pkg.id);
                 return (
                   <label
                     key={pkg.id}
-                    className="flex items-center gap-1.5 text-[11px] bg-white p-1.5 rounded-lg border border-amber-100 cursor-pointer"
+                    className="flex items-center gap-1.5 text-[11px] bg-white p-2 rounded-lg border border-amber-100 cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -624,7 +625,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             <div>
               <label className="text-[11px] text-stone-500">Biaya Benang (Rp)</label>
               <input
@@ -688,7 +689,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
             </div>
           </div>
 
-          <div className="bg-stone-900 text-white p-3 rounded-xl flex justify-between items-center text-xs">
+          <div className="bg-stone-900 text-white p-3.5 rounded-xl flex justify-between items-center text-xs">
             <div>
               <p className="text-stone-400">
                 Total HPP: <b className="text-white">{rp(calcTotalHpp)}</b>
@@ -713,7 +714,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="bg-rose-500 px-4 py-2 rounded-xl font-bold disabled:opacity-50"
+                className="bg-rose-500 px-5 py-2 rounded-xl font-bold disabled:opacity-50"
               >
                 {saving ? 'Menyimpan...' : editingId ? 'Update' : 'Simpan'}
               </button>
@@ -722,7 +723,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
         </form>
       )}
 
-      <div className="space-y-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {filtered.map((p) => {
           const totalHpp =
             Number(p.biaya_kemasan) +
@@ -740,40 +741,42 @@ function HppTab({ products, packaging, settings, onRefresh }) {
           return (
             <div
               key={p.id}
-              className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm"
+              className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm flex flex-col justify-between"
             >
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
-                    {p.kode_produk}
-                  </span>
-                  <h3 className="font-bold text-sm mt-1">{p.nama_produk}</h3>
-                  {p.nama_benang && (
-                    <p className="text-[11px] text-stone-400 mt-0.5">
-                      Benang: {p.nama_benang}
-                    </p>
-                  )}
+              <div>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <span className="text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
+                      {p.kode_produk}
+                    </span>
+                    <h3 className="font-bold text-sm mt-1">{p.nama_produk}</h3>
+                    {p.nama_benang && (
+                      <p className="text-[11px] text-stone-400 mt-0.5">
+                        Benang: {p.nama_benang}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold text-sm text-rose-600">{rp(p.harga_jual)}</p>
+                    <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
+                      Margin {marginPct}%
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-bold text-sm text-rose-600">{rp(p.harga_jual)}</p>
-                  <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
-                    Margin {marginPct}%
-                  </span>
-                </div>
-              </div>
 
-              <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-stone-100 text-[11px]">
-                <div>
-                  <p className="text-stone-400">Total HPP</p>
-                  <p className="font-semibold">{rp(totalHpp)}</p>
-                </div>
-                <div>
-                  <p className="text-stone-400">Gaji ({settings.gaji_diri_persen}%)</p>
-                  <p className="font-semibold text-rose-600">{rp(gaji)}</p>
-                </div>
-                <div>
-                  <p className="text-stone-400">Brand ({settings.brand_persen}%)</p>
-                  <p className="font-semibold text-amber-700">{rp(brand)}</p>
+                <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-stone-100 text-[11px]">
+                  <div>
+                    <p className="text-stone-400">Total HPP</p>
+                    <p className="font-semibold">{rp(totalHpp)}</p>
+                  </div>
+                  <div>
+                    <p className="text-stone-400">Gaji ({settings.gaji_diri_persen}%)</p>
+                    <p className="font-semibold text-rose-600">{rp(gaji)}</p>
+                  </div>
+                  <div>
+                    <p className="text-stone-400">Brand ({settings.brand_persen}%)</p>
+                    <p className="font-semibold text-amber-700">{rp(brand)}</p>
+                  </div>
                 </div>
               </div>
 
@@ -1014,10 +1017,10 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 bg-stone-200/70 p-1 rounded-xl text-xs font-semibold print:hidden">
+      <div className="flex gap-2 bg-stone-200/70 p-1 rounded-xl text-xs md:text-sm font-semibold print:hidden">
         <button
           onClick={() => setSubTab('order')}
-          className={`flex-1 py-2 rounded-lg ${
+          className={`flex-1 py-2.5 rounded-lg ${
             subTab === 'order' ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-600'
           }`}
         >
@@ -1025,7 +1028,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </button>
         <button
           onClick={() => setSubTab('expense')}
-          className={`flex-1 py-2 rounded-lg ${
+          className={`flex-1 py-2.5 rounded-lg ${
             subTab === 'expense' ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-600'
           }`}
         >
@@ -1034,7 +1037,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       </div>
 
       {subTab === 'order' ? (
-        <div className="space-y-3 print:hidden">
+        <div className="space-y-3.5 print:hidden">
           <button
             onClick={() => {
               if (showOrderForm) {
@@ -1045,7 +1048,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 setShowOrderForm(true);
               }
             }}
-            className="w-full bg-rose-500 text-white text-xs font-bold py-3 rounded-xl shadow-sm"
+            className="w-full bg-rose-500 text-white text-xs md:text-sm font-bold py-3 rounded-xl shadow-sm"
           >
             {showOrderForm ? 'Tutup Form Orderan' : '+ Catat Orderan Baru'}
           </button>
@@ -1053,9 +1056,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
           {showOrderForm && (
             <form
               onSubmit={handleSaveOrder}
-              className="bg-white p-4 rounded-2xl border border-rose-200 space-y-3 text-xs"
+              className="bg-white p-5 rounded-2xl border border-rose-200 space-y-3 text-xs"
             >
-              <div className="flex items-center justify-between bg-stone-50 p-2 rounded-xl">
+              <div className="flex items-center justify-between bg-stone-50 p-2.5 rounded-xl">
                 <span className="font-semibold">
                   {editingOrderId ? 'Edit Orderan:' : 'Tipe Pesanan:'}
                 </span>
@@ -1063,7 +1066,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   <button
                     type="button"
                     onClick={() => setIsCustom(false)}
-                    className={`px-2.5 py-1 rounded-lg ${
+                    className={`px-3 py-1 rounded-lg ${
                       !isCustom ? 'bg-rose-500 text-white' : 'bg-white border'
                     }`}
                   >
@@ -1077,7 +1080,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       setNamaProduk('');
                       setHppSatuan(0);
                     }}
-                    className={`px-2.5 py-1 rounded-lg ${
+                    className={`px-3 py-1 rounded-lg ${
                       isCustom ? 'bg-rose-500 text-white' : 'bg-white border'
                     }`}
                   >
@@ -1116,7 +1119,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
                   <label className="text-stone-500">Nama Pembeli *</label>
                   <input
@@ -1152,25 +1155,26 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
               </div>
 
-              <div>
-                <label className="text-stone-500">Alamat Pengiriman</label>
-                <input
-                  value={alamat}
-                  onChange={(e) => setAlamat(e.target.value)}
-                  className="w-full border rounded-xl p-2 mt-0.5"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-stone-500">Alamat Pengiriman</label>
+                  <input
+                    value={alamat}
+                    onChange={(e) => setAlamat(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
+                <div>
+                  <label className="text-stone-500">Note Custom</label>
+                  <input
+                    value={noteCustom}
+                    onChange={(e) => setNoteCustom(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="text-stone-500">Note Custom</label>
-                <input
-                  value={noteCustom}
-                  onChange={(e) => setNoteCustom(e.target.value)}
-                  className="w-full border rounded-xl p-2 mt-0.5"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div>
                   <label className="text-stone-500">HPP Satuan</label>
                   <input
@@ -1199,9 +1203,6 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     className="w-full border rounded-xl p-2 mt-0.5"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-stone-500">Potongan / Diskon</label>
                   <input
@@ -1240,18 +1241,17 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     <option value="Lunas">Lunas</option>
                   </select>
                 </div>
+                <div>
+                  <label className="text-stone-500">Metode Pembayaran</label>
+                  <input
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="text-stone-500">Metode Pembayaran</label>
-                <input
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full border rounded-xl p-2 mt-0.5"
-                />
-              </div>
-
-              <div className="flex gap-2">
+              <div className="flex gap-2 pt-1">
                 {editingOrderId && (
                   <button
                     type="button"
@@ -1279,7 +1279,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
             </form>
           )}
 
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {orders.map((o) => {
               const total =
                 Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
@@ -1287,7 +1287,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 <div
                   key={o.id}
                   onClick={() => setSelectedOrderDetail(o)}
-                  className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs cursor-pointer hover:border-rose-200 transition shadow-sm"
+                  className="bg-white p-4 rounded-2xl border border-stone-100 text-xs cursor-pointer hover:border-rose-200 transition shadow-sm"
                 >
                   <div className="flex justify-between items-start gap-2">
                     <div>
@@ -1299,18 +1299,18 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-rose-600">{rp(total)}</p>
+                      <p className="font-bold text-sm text-rose-600">{rp(total)}</p>
                       <p className="text-stone-400">Masuk: {rp(o.uang_masuk)}</p>
                     </div>
                   </div>
-                  <div className="flex justify-end gap-1.5 mt-2.5 pt-2 border-t border-stone-100">
+                  <div className="flex justify-end gap-1.5 mt-3 pt-2.5 border-t border-stone-100">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedOrderDetail(o);
                       }}
-                      className="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-medium"
+                      className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg font-medium"
                     >
                       👁️ Detail & Struk
                     </button>
@@ -1320,7 +1320,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         e.stopPropagation();
                         handleStartEditOrder(o);
                       }}
-                      className="text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-lg font-medium"
+                      className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium"
                     >
                       ✏️ Edit
                     </button>
@@ -1330,7 +1330,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         e.stopPropagation();
                         handleDeleteOrder(o.id, `${o.nama_pembeli} (${o.nama_produk})`);
                       }}
-                      className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg font-medium"
+                      className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium"
                     >
                       🗑️ Hapus
                     </button>
@@ -1341,15 +1341,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
           </div>
         </div>
       ) : (
-        <div className="space-y-3 print:hidden">
+        <div className="space-y-4 print:hidden">
           <form
             onSubmit={handleSaveExpense}
-            className="bg-white p-4 rounded-2xl border border-stone-200 space-y-2.5 text-xs"
+            className="bg-white p-5 rounded-2xl border border-stone-200 space-y-3 text-xs"
           >
             <h3 className="font-bold text-sm text-stone-700">
               {editingExpId ? 'Edit Pengeluaran' : 'Catat Pengeluaran / Beli Benang'}
             </h3>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
               <select
                 value={expTipe}
                 onChange={(e) => setExpTipe(e.target.value)}
@@ -1380,15 +1380,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 onChange={(e) => setExpQty(e.target.value)}
                 className="border rounded-xl p-2"
               />
+              <input
+                type="number"
+                required
+                placeholder="Total Nominal (Rp)"
+                value={expNominal}
+                onChange={(e) => setExpNominal(e.target.value)}
+                className="border rounded-xl p-2 col-span-2 md:col-span-1"
+              />
             </div>
-            <input
-              type="number"
-              required
-              placeholder="Total Nominal (Rp)"
-              value={expNominal}
-              onChange={(e) => setExpNominal(e.target.value)}
-              className="w-full border rounded-xl p-2"
-            />
             <div className="flex gap-2">
               {editingExpId && (
                 <button
@@ -1413,11 +1413,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
             </div>
           </form>
 
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {expenses.map((ex) => (
               <div
                 key={ex.id}
-                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between items-center gap-2"
+                className="bg-white p-4 rounded-2xl border border-stone-100 text-xs flex justify-between items-center gap-2 shadow-sm"
               >
                 <div>
                   <p className="font-bold text-sm">{ex.nama_item}</p>
@@ -1426,17 +1426,17 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1.5">
-                  <p className="font-bold text-rose-600">{rp(ex.nominal)}</p>
+                  <p className="font-bold text-sm text-rose-600">{rp(ex.nominal)}</p>
                   <div className="flex gap-1.5">
                     <button
                       onClick={() => handleStartEditExpense(ex)}
-                      className="text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-lg font-medium"
+                      className="text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-lg font-medium"
                     >
                       ✏️ Edit
                     </button>
                     <button
                       onClick={() => handleDeleteExpense(ex.id, ex.nama_item)}
-                      className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg font-medium"
+                      className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-lg font-medium"
                     >
                       🗑️ Hapus
                     </button>
@@ -1451,7 +1451,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       {/* Modal Detail Transaksi & Cetak Struk */}
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
-          <div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-3 text-xs print:shadow-none print:max-w-full print:rounded-none">
+          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl space-y-3 text-xs print:shadow-none print:max-w-full print:rounded-none">
             <div className="text-center border-b border-dashed border-stone-300 pb-3">
               <h2 className="font-bold text-base tracking-wide text-rose-600">
                 ✨ ZORA STAR
@@ -1558,7 +1558,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               <button
                 type="button"
                 onClick={() => handleStartEditOrder(selectedOrderDetail)}
-                className="bg-stone-100 text-stone-700 font-bold px-3 py-2.5 rounded-xl"
+                className="bg-stone-100 text-stone-700 font-bold px-3.5 py-2.5 rounded-xl"
               >
                 ✏️
               </button>
@@ -1586,9 +1586,9 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
   const sisaGajiDiri = totalOmzet - totalHpp - danaBrand;
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl border border-stone-100 space-y-2.5 text-sm">
-        <h3 className="font-bold text-stone-800">Ringkasan Laba Rugi</h3>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-sm shadow-sm">
+        <h3 className="font-bold text-base text-stone-800">Ringkasan Laba Rugi</h3>
         <div className="flex justify-between">
           <span className="text-stone-500">Total Omzet</span>
           <span className="font-bold">{rp(totalOmzet)}</span>
@@ -1603,30 +1603,30 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
           </span>
           <span className="font-semibold text-amber-700">- {rp(danaBrand)}</span>
         </div>
-        <div className="flex justify-between border-t pt-2.5 text-base">
+        <div className="flex justify-between border-t pt-3 text-base">
           <span className="font-bold">Sisa Gaji Diri</span>
           <span className="font-bold text-rose-600">{rp(sisaGajiDiri)}</span>
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-2xl border border-stone-100 space-y-3 text-xs">
-        <h3 className="font-bold text-sm text-stone-800">Pengaturan Split Margin</h3>
+      <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-xs shadow-sm h-fit">
+        <h3 className="font-bold text-base text-stone-800">Pengaturan Split Margin</h3>
         <p className="text-stone-500">
           Saat ini: Gaji Diri <b>{settings.gaji_diri_persen}%</b> : Dana Brand{' '}
           <b>{settings.brand_persen}%</b>
         </p>
-        <div className="flex gap-2 items-center">
+        <div className="flex gap-2 items-center pt-1">
           <input
             type="number"
             min="0"
             max="100"
             value={newGaji}
             onChange={(e) => setNewGaji(Number(e.target.value))}
-            className="border rounded-xl p-2 w-24"
+            className="border rounded-xl p-2.5 w-24 text-sm"
           />
           <button
             onClick={() => onUpdateSettings(newGaji)}
-            className="bg-rose-500 text-white font-bold px-4 py-2 rounded-xl"
+            className="bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
           >
             Simpan Split
           </button>
