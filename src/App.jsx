@@ -154,6 +154,7 @@ export default function App() {
           <LaporanTab
             orders={orders}
             expenses={expenses}
+            summary={financeSummary}
             settings={settings}
             onUpdateSettings={async (newGaji) => {
               try {
@@ -243,6 +244,10 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
         <div className="bg-white p-3.5 rounded-2xl border border-stone-100 shadow-sm">
           <p className="text-xs text-stone-400">Uang Masuk / DP</p>
           <p className="text-base font-bold text-emerald-600 mt-0.5">{rp(summary.uangMasuk)}</p>
+        </div>
+        <div className="bg-stone-100 p-3.5 rounded-2xl border border-stone-200 col-span-2">
+          <p className="text-xs text-stone-600 font-medium">Total HPP (Modal Produksi)</p>
+          <p className="text-base font-bold text-stone-800 mt-0.5">{rp(summary.totalHpp)}</p>
         </div>
         <div className="bg-rose-50 p-3.5 rounded-2xl border border-rose-100">
           <p className="text-xs text-rose-600 font-medium">
@@ -787,6 +792,16 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     }
   };
 
+  const handleDeleteOrder = async (id, nama) => {
+    if (!window.confirm(`Yakin ingin menghapus orderan "${nama}"?`)) return;
+    try {
+      await sbFetch(`orders?id=eq.${id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (err) {
+      alert('Gagal menghapus orderan:\n' + (err.message || err));
+    }
+  };
+
   const handleSaveExpense = async (e) => {
     e.preventDefault();
     setSavingExp(true);
@@ -810,6 +825,16 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       alert('Gagal menyimpan pengeluaran:\n' + (err.message || err));
     } finally {
       setSavingExp(false);
+    }
+  };
+
+  const handleDeleteExpense = async (id, nama) => {
+    if (!window.confirm(`Yakin ingin menghapus pengeluaran "${nama}"?`)) return;
+    try {
+      await sbFetch(`expenses?id=eq.${id}`, { method: 'DELETE' });
+      onRefresh();
+    } catch (err) {
+      alert('Gagal menghapus pengeluaran:\n' + (err.message || err));
     }
   };
 
@@ -1056,7 +1081,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
             {orders.map((o) => (
               <div
                 key={o.id}
-                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between"
+                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between items-start gap-2"
               >
                 <div>
                   <p className="font-bold text-sm">
@@ -1066,11 +1091,17 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     {o.payment_method} • {o.status_pelunasan} • {o.status_pengerjaan}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="text-right flex flex-col items-end gap-1">
                   <p className="font-bold text-rose-600">
                     {rp(Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0))}
                   </p>
                   <p className="text-stone-400">Masuk: {rp(o.uang_masuk)}</p>
+                  <button
+                    onClick={() => handleDeleteOrder(o.id, `${o.nama_pembeli} (${o.nama_produk})`)}
+                    className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg mt-1 font-medium"
+                  >
+                    🗑️ Hapus
+                  </button>
                 </div>
               </div>
             ))}
@@ -1136,7 +1167,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
             {expenses.map((e) => (
               <div
                 key={e.id}
-                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between"
+                className="bg-white p-3.5 rounded-2xl border border-stone-100 text-xs flex justify-between items-center gap-2"
               >
                 <div>
                   <p className="font-bold text-sm">{e.nama_item}</p>
@@ -1144,7 +1175,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     {e.tipe} {e.detail_warna_kode ? `• ${e.detail_warna_kode}` : ''} ({e.jumlah_satuan}x)
                   </p>
                 </div>
-                <p className="font-bold text-rose-600">{rp(e.nominal)}</p>
+                <div className="flex flex-col items-end gap-1">
+                  <p className="font-bold text-rose-600">{rp(e.nominal)}</p>
+                  <button
+                    onClick={() => handleDeleteExpense(e.id, e.nama_item)}
+                    className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg font-medium"
+                  >
+                    🗑️ Hapus
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1154,20 +1193,13 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   );
 }
 
-function LaporanTab({ orders, expenses, settings, onUpdateSettings }) {
+function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
   const [newGaji, setNewGaji] = useState(settings.gaji_diri_persen);
 
-  const totalOmzet = orders.reduce(
-    (acc, o) => acc + Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0),
-    0
-  );
-  const totalHpp = orders.reduce(
-    (acc, o) => acc + Number(o.hpp_satuan || 0) * Number(o.jumlah),
-    0
-  );
-  const totalPengeluaran = expenses.reduce((acc, e) => acc + Number(e.nominal || 0), 0);
-  const labaKotor = totalOmzet - totalHpp;
-  const labaBersih = labaKotor - totalPengeluaran;
+  const totalOmzet = summary.omzet;
+  const totalHpp = summary.totalHpp;
+  const danaBrand = summary.danaBrand;
+  const sisaGajiDiri = totalOmzet - totalHpp - danaBrand;
 
   return (
     <div className="space-y-4">
@@ -1178,20 +1210,18 @@ function LaporanTab({ orders, expenses, settings, onUpdateSettings }) {
           <span className="font-bold">{rp(totalOmzet)}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-stone-500">Total HPP Terjual</span>
+          <span className="text-stone-500">Dikurangi: Total HPP</span>
           <span className="font-semibold text-stone-700">- {rp(totalHpp)}</span>
         </div>
-        <div className="flex justify-between border-t pt-2">
-          <span className="text-stone-600 font-medium">Laba Kotor</span>
-          <span className="font-bold text-emerald-600">{rp(labaKotor)}</span>
-        </div>
         <div className="flex justify-between">
-          <span className="text-stone-500">Total Pengeluaran</span>
-          <span className="font-semibold text-rose-600">- {rp(totalPengeluaran)}</span>
+          <span className="text-stone-500">
+            Dikurangi: Dana Brand ({settings.brand_persen}%)
+          </span>
+          <span className="font-semibold text-amber-700">- {rp(danaBrand)}</span>
         </div>
-        <div className="flex justify-between border-t pt-2 text-base">
-          <span className="font-bold">Laba Bersih</span>
-          <span className="font-bold text-rose-700">{rp(labaBersih)}</span>
+        <div className="flex justify-between border-t pt-2.5 text-base">
+          <span className="font-bold">Sisa Gaji Diri</span>
+          <span className="font-bold text-rose-600">{rp(sisaGajiDiri)}</span>
         </div>
       </div>
 
