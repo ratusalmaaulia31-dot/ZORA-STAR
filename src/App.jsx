@@ -52,8 +52,8 @@ export default function App() {
         sbFetch('app_settings?select=*&limit=1'),
         sbFetch('packaging_items?select=*&order=id.asc'),
         sbFetch('products?select=*&order=kode_produk.asc'),
-        sbFetch('orders?select=*&order=tanggal_pemesanan.asc,id.asc'),
-        sbFetch('expenses?select=*&order=tanggal.asc,id.asc'),
+        sbFetch('orders?select=*&order=tanggal_pemesanan.desc,id.desc'),
+        sbFetch('expenses?select=*&order=tanggal.desc,id.desc'),
       ]);
 
       if (setData && setData[0]) setSettings(setData[0]);
@@ -1697,9 +1697,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
 function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
   const [newGaji, setNewGaji] = useState(settings.gaji_diri_persen);
-  const [modePeriode, setModePeriode] = useState('ALL'); // ALL | BULAN | TAHUN
-  const [selectedBulan, setSelectedBulan] = useState(todayStr().slice(0, 7)); // YYYY-MM
-  const [selectedTahun, setSelectedTahun] = useState(todayStr().slice(0, 4)); // YYYY
+  const [modePeriode, setModePeriode] = useState('ALL');
+  const [selectedBulan, setSelectedBulan] = useState(todayStr().slice(0, 7));
+  const [selectedTahun, setSelectedTahun] = useState(todayStr().slice(0, 4));
 
   const availableMonths = useMemo(() => {
     const set = new Set([todayStr().slice(0, 7)]);
@@ -1761,13 +1761,12 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
     return { omzet, uangMasuk, gajiDiri, danaBrand, totalHpp, totalPengeluaran };
   }, [modePeriode, selectedBulan, selectedTahun, orders, expenses, settings, summary]);
 
-  const rekapBulanan = useMemo(() => {
+  const buildRekap = (sliceLen) => {
     const map = {};
-    const gPersen = settings.gaji_diri_persen / 100;
     const bPersen = settings.brand_persen / 100;
 
     orders.forEach((o) => {
-      const key = (o.tanggal_pemesanan || 'Tanpa Tanggal').slice(0, 7);
+      const key = (o.tanggal_pemesanan || 'Tanpa Tanggal').slice(0, sliceLen);
       if (!map[key]) map[key] = { uangMasuk: 0, hpp: 0, danaBrand: 0, pengeluaran: 0 };
       const masuk = Number(o.uang_masuk || 0);
       const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
@@ -1780,7 +1779,7 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
     });
 
     expenses.forEach((e) => {
-      const key = (e.tanggal || 'Tanpa Tanggal').slice(0, 7);
+      const key = (e.tanggal || 'Tanpa Tanggal').slice(0, sliceLen);
       if (!map[key]) map[key] = { uangMasuk: 0, hpp: 0, danaBrand: 0, pengeluaran: 0 };
       map[key].pengeluaran += Number(e.nominal || 0);
     });
@@ -1790,9 +1789,44 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
       .map(([periode, d]) => {
         const sisaGaji = d.uangMasuk - d.hpp - d.danaBrand;
         const sisaKas = d.hpp + d.danaBrand - d.pengeluaran;
-        return { periode, ...d, sisaGaji, sisaKas, gPersen };
+        return { periode, ...d, sisaGaji, sisaKas };
       });
-  }, [orders, expenses, settings]);
+  };
+
+  const rekapBulanan = useMemo(() => buildRekap(7), [orders, expenses, settings]);
+  const rekapTahunan = useMemo(() => buildRekap(4), [orders, expenses, settings]);
+
+  const exportBulananExcel = () => {
+    const headers = [
+      'Bulan',
+      'Uang Masuk',
+      'Total HPP',
+      'Dana Brand',
+      'Pengeluaran',
+      'Sisa Gaji Diri',
+      'Sisa Kas Brand',
+    ];
+    const rows = rekapBulanan.map((r) => [
+      r.periode,
+      r.uangMasuk,
+      r.hpp,
+      Math.round(r.danaBrand),
+      r.pengeluaran,
+      Math.round(r.sisaGaji),
+      Math.round(r.sisaKas),
+    ]);
+    const csvContent =
+      '\uFEFF' + [headers, ...rows].map((row) => row.join(';')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `ZORA-STAR-Rekap-Bulanan-${todayStr()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   const uangMasuk = filteredSummary.uangMasuk;
   const totalHpp = filteredSummary.totalHpp;
@@ -1853,6 +1887,14 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
             ))}
           </select>
         )}
+
+        <button
+          type="button"
+          onClick={exportBulananExcel}
+          className="ml-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-1.5 rounded-xl shadow-sm"
+        >
+          📥 Export Excel (.csv)
+        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1935,9 +1977,18 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
       </div>
 
       <div className="bg-white p-5 rounded-2xl border border-stone-100 shadow-sm space-y-3">
-        <h3 className="font-bold text-sm md:text-base text-stone-800">
-          📅 Rekap Laba Rugi Per Bulan
-        </h3>
+        <div className="flex justify-between items-center">
+          <h3 className="font-bold text-sm md:text-base text-stone-800">
+            📅 Rekap Laba Rugi Per Bulan
+          </h3>
+          <button
+            type="button"
+            onClick={exportBulananExcel}
+            className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold px-3 py-1.5 rounded-xl hover:bg-emerald-100"
+          >
+            📥 Download Excel
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead>
@@ -1953,6 +2004,42 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
             </thead>
             <tbody>
               {rekapBulanan.map((row) => (
+                <tr key={row.periode} className="border-b last:border-b-0">
+                  <td className="py-2.5 pr-3 font-semibold">{row.periode}</td>
+                  <td className="py-2.5 pr-3 text-emerald-700 font-medium">{rp(row.uangMasuk)}</td>
+                  <td className="py-2.5 pr-3">{rp(row.hpp)}</td>
+                  <td className="py-2.5 pr-3 text-amber-700">{rp(row.danaBrand)}</td>
+                  <td className="py-2.5 pr-3 text-rose-600">{rp(row.pengeluaran)}</td>
+                  <td className="py-2.5 pr-3 font-bold text-rose-600">{rp(row.sisaGaji)}</td>
+                  <td className={`py-2.5 font-bold ${row.sisaKas >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {rp(row.sisaKas)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="bg-white p-5 rounded-2xl border border-stone-100 shadow-sm space-y-3">
+        <h3 className="font-bold text-sm md:text-base text-stone-800">
+          📆 Rekap Laba Rugi Per Tahun
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr className="border-b text-stone-500">
+                <th className="py-2 pr-3">Tahun</th>
+                <th className="py-2 pr-3">Uang Masuk</th>
+                <th className="py-2 pr-3">HPP</th>
+                <th className="py-2 pr-3">Dana Brand</th>
+                <th className="py-2 pr-3">Pengeluaran</th>
+                <th className="py-2 pr-3">Sisa Gaji Diri</th>
+                <th className="py-2">Sisa Kas Brand</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rekapTahunan.map((row) => (
                 <tr key={row.periode} className="border-b last:border-b-0">
                   <td className="py-2.5 pr-3 font-semibold">{row.periode}</td>
                   <td className="py-2.5 pr-3 text-emerald-700 font-medium">{rp(row.uangMasuk)}</td>
