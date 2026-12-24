@@ -6,6 +6,9 @@ const SUPABASE_KEY = (
   'sb_publishable_maejq-J_HzNxggCMtx0g1Q_Bj5Aj'
 ).trim();
 
+// Ganti dengan '/logo-zora.jpg' (taruh IMG_2069.jpg di folder public/) atau data:image/jpeg;base64,...
+const LOGO_ZORA_SRC = '/logo-zora.jpg';
+
 async function sbFetch(path, options = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...options,
@@ -110,6 +113,28 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap');
+        .struk-cute {
+          font-family: 'Patrick Hand', 'Comic Sans MS', 'Bradley Hand', cursive, sans-serif;
+          letter-spacing: 0.015em;
+        }
+        @media print {
+          @page {
+            size: 86mm auto;
+            margin: 4mm;
+          }
+          body {
+            background: #ffffff !important;
+          }
+          .struk-print-sheet {
+            width: 78mm !important;
+            max-width: 78mm !important;
+            margin: 0 auto !important;
+          }
+        }
+      `}</style>
+
       <header className="w-full bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 md:px-8 py-4 sticky top-0 z-20 shadow-sm print:hidden">
         <div className="w-full flex justify-between items-center">
           <div>
@@ -815,6 +840,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [editingOrderId, setEditingOrderId] = useState(null);
   const [editingExpId, setEditingExpId] = useState(null);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
+  const [logoBroken, setLogoBroken] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
 
@@ -1535,41 +1561,30 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Model Bingkai Ganda, Format Tulisan Lama) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Langsing Memanjang + Logo ZORA STAR) */}
       {selectedOrderDetail && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="w-full max-w-md space-y-3 print:max-w-full">
-            <div className="bg-white p-2.5 border-2 border-stone-900 print:border-stone-900">
-              <div className="border border-stone-900 p-4 space-y-3 text-xs text-stone-800">
-                <div className="text-center border-b-4 border-stone-900 pb-3">
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
+          <div className="struk-print-sheet w-full max-w-[320px] space-y-2.5 print:max-w-[78mm]">
+            <div className="struk-cute bg-white p-2 border-[2.5px] border-stone-900 rounded-sm">
+              <div className="border-[1.5px] border-stone-900 px-3.5 py-5 space-y-4 text-sm text-stone-800">
+                <div className="text-center border-b-4 border-stone-900 pb-4">
                   <div className="flex justify-center mb-1.5">
-                    <svg
-                      viewBox="0 0 120 72"
-                      className="w-20 h-12"
-                      fill="none"
-                      aria-label="Logo Zora Star"
-                    >
-                      <path
-                        d="M42 14 C48 8, 72 8, 78 14 C75 20, 45 20, 42 14 Z"
-                        fill="#f43f5e"
-                        stroke="#1c1917"
-                        strokeWidth="2.5"
-                        strokeLinejoin="round"
+                    {!logoBroken ? (
+                      <img
+                        src={LOGO_ZORA_SRC}
+                        alt="Logo Zora Star"
+                        onError={() => setLogoBroken(true)}
+                        className="w-28 h-24 object-contain"
                       />
-                      <path
-                        d="M60 22 L66 36 L81 37 L69 47 L73 62 L60 54 L47 62 L51 47 L39 37 L54 36 Z"
-                        fill="#fff1f2"
-                        stroke="#1c1917"
-                        strokeWidth="2.6"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+                    ) : (
+                      <div className="text-center leading-none py-1">
+                        <p className="text-2xl font-bold tracking-wider text-rose-400">ZORA</p>
+                        <p className="text-xl font-bold tracking-widest text-sky-400">STAR</p>
+                      </div>
+                    )}
                   </div>
-                  <h2 className="font-bold text-base tracking-wide text-rose-600">
-                    ✨ ZORA STAR
-                  </h2>
-                  <p className="text-[11px] text-stone-500">Crochet Studio — Struk Pesanan</p>
-                  <div className="flex justify-center gap-4 text-[10px] text-stone-500 mt-1.5 border-t border-stone-900 pt-1.5">
+                  <p className="text-xs text-stone-600">Crochet Studio — Struk Pesanan</p>
+                  <div className="flex flex-col items-center gap-0.5 text-xs text-stone-600 mt-2.5 border-t border-stone-900 pt-2">
                     <span>
                       <b>Tgl Pesan:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
                     </span>
@@ -1579,41 +1594,45 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </div>
                 </div>
 
-                <div className="space-y-1 text-[11px] border-b-2 border-stone-900 pb-2.5">
-                  <div className="flex justify-between">
+                <div className="space-y-1.5 text-xs border-b-2 border-stone-900 pb-3.5">
+                  <div className="flex justify-between gap-2">
                     <span className="text-stone-500">Pembeli</span>
-                    <span className="font-semibold">{selectedOrderDetail.nama_pembeli}</span>
+                    <span className="font-bold text-sm text-right">
+                      {selectedOrderDetail.nama_pembeli}
+                    </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-stone-500">Negara</span>
-                    <span>{selectedOrderDetail.asal_negara || 'Indonesia'}</span>
+                    <span className="text-right">{selectedOrderDetail.asal_negara || 'Indonesia'}</span>
                   </div>
                   {selectedOrderDetail.no_wa && (
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-2">
                       <span className="text-stone-500">No. WA</span>
-                      <span>{selectedOrderDetail.no_wa}</span>
+                      <span className="text-right">{selectedOrderDetail.no_wa}</span>
                     </div>
                   )}
                   {selectedOrderDetail.alamat && (
-                    <div className="flex justify-between gap-4">
+                    <div className="flex justify-between gap-2">
                       <span className="text-stone-500 shrink-0">Alamat</span>
                       <span className="text-right">{selectedOrderDetail.alamat}</span>
                     </div>
                   )}
                 </div>
 
-                <div className="border-b-4 border-stone-900 pb-2.5 space-y-1">
-                  <p className="font-bold text-sm">
+                <div className="border-b-4 border-stone-900 pb-3.5 space-y-1">
+                  <p className="font-bold text-base leading-snug">
                     {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
                   </p>
-                  <p className="text-stone-500">
+                  <p className="text-xs text-stone-500">
                     Kode: {selectedOrderDetail.kode_produk || 'CUSTOM'}
                   </p>
                   {selectedOrderDetail.warna && (
-                    <p className="text-stone-600">Warna: {selectedOrderDetail.warna}</p>
+                    <p className="text-xs text-stone-700">Warna: {selectedOrderDetail.warna}</p>
                   )}
                   {selectedOrderDetail.note_custom && (
-                    <p className="text-stone-600">Catatan: {selectedOrderDetail.note_custom}</p>
+                    <p className="text-xs text-stone-700">
+                      Catatan: {selectedOrderDetail.note_custom}
+                    </p>
                   )}
                 </div>
 
@@ -1625,36 +1644,36 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   const masuk = Number(selectedOrderDetail.uang_masuk || 0);
                   const sisa = Math.max(0, total - masuk);
                   return (
-                    <div className="space-y-1 text-[11px]">
-                      <div className="flex justify-between">
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex justify-between gap-2">
                         <span className="text-stone-500">Harga Satuan</span>
                         <span>{rp(selectedOrderDetail.harga_satuan)}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between gap-2">
                         <span className="text-stone-500">
                           Subtotal ({selectedOrderDetail.jumlah}x)
                         </span>
                         <span>{rp(subtotal)}</span>
                       </div>
                       {diskon > 0 && (
-                        <div className="flex justify-between text-rose-600">
+                        <div className="flex justify-between gap-2 text-rose-600">
                           <span>Potongan / Diskon</span>
                           <span>- {rp(diskon)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between font-bold text-sm pt-1.5 border-t-2 border-stone-900">
+                      <div className="flex justify-between gap-2 font-bold text-base pt-2 border-t-2 border-stone-900">
                         <span>Total Tagihan</span>
                         <span>{rp(total)}</span>
                       </div>
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <span>Sudah Dibayar ({selectedOrderDetail.payment_method})</span>
+                      <div className="flex justify-between gap-2 text-emerald-700 font-bold">
+                        <span>Dibayar ({selectedOrderDetail.payment_method})</span>
                         <span>{rp(masuk)}</span>
                       </div>
-                      <div className="flex justify-between font-bold text-rose-600">
+                      <div className="flex justify-between gap-2 font-bold text-rose-600">
                         <span>Sisa Tagihan</span>
                         <span>{rp(sisa)}</span>
                       </div>
-                      <div className="flex justify-between pt-1.5 border-t border-stone-300 text-[10px] text-stone-500">
+                      <div className="flex flex-col gap-0.5 pt-2 border-t border-stone-300 text-xs text-stone-600">
                         <span>Status: {selectedOrderDetail.status_pelunasan}</span>
                         <span>Pengerjaan: {selectedOrderDetail.status_pengerjaan}</span>
                       </div>
@@ -1662,18 +1681,18 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   );
                 })()}
 
-                <p className="text-center text-[10px] text-stone-400 border-t border-stone-900 pt-2">
+                <p className="text-center text-xs text-stone-600 border-t border-stone-900 pt-3 leading-snug">
                   Terima kasih telah mendukung karya rajut ZORA STAR 🧶
                 </p>
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-3.5 shadow-xl space-y-2.5 text-xs print:hidden">
+            <div className="bg-white rounded-2xl p-3 shadow-xl space-y-2 text-xs print:hidden">
               <div>
-                <p className="text-[10px] font-semibold text-stone-500 mb-1.5">
+                <p className="text-[10px] font-semibold text-stone-500 mb-1">
                   Ubah Status Pengerjaan:
                 </p>
-                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                <div className="grid grid-cols-3 gap-1 text-[10px]">
                   {[
                     { val: 'Belum Dikerjakan', label: 'Belum' },
                     { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
@@ -1695,25 +1714,25 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl"
+                  className="flex-1 bg-rose-500 text-white font-bold py-2 rounded-xl"
                 >
-                  🖨️ Cetak Struk
+                  🖨️ Cetak
                 </button>
                 <button
                   type="button"
                   onClick={() => handleStartEditOrder(selectedOrderDetail)}
-                  className="bg-stone-100 text-stone-700 font-bold px-3.5 py-2.5 rounded-xl"
+                  className="bg-stone-100 text-stone-700 font-bold px-3 py-2 rounded-xl"
                 >
                   ✏️
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedOrderDetail(null)}
-                  className="bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl"
+                  className="bg-stone-800 text-white font-bold px-3 py-2 rounded-xl"
                 >
                   Tutup
                 </button>
