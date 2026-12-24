@@ -76,19 +76,26 @@ export default function App() {
     const bPersen = settings.brand_persen / 100;
 
     orders.forEach((o) => {
-      const bersih =
-        Number(o.harga_satuan) * Number(o.jumlah) -
-        Number(o.potongan || 0) -
-        Number(o.ongkos_jasa_bantu || 0);
+      const tagihan =
+        Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
+      const masuk = Number(o.uang_masuk || 0);
+      const rasioBayar =
+        o.status_pelunasan === 'Lunas'
+          ? 1
+          : tagihan > 0
+          ? Math.min(1, Math.max(0, masuk / tagihan))
+          : 0;
+
+      const bersih = tagihan - Number(o.ongkos_jasa_bantu || 0);
       const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
       const margin = bersih - hppTotal;
 
-      omzet += Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
-      uangMasuk += Number(o.uang_masuk || 0);
-      totalHpp += hppTotal;
+      omzet += tagihan;
+      uangMasuk += masuk;
+      totalHpp += hppTotal * rasioBayar;
       if (margin > 0) {
-        gajiDiri += margin * gPersen;
-        danaBrand += margin * bPersen;
+        gajiDiri += margin * gPersen * rasioBayar;
+        danaBrand += margin * bPersen * rasioBayar;
       }
     });
 
@@ -246,7 +253,7 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
           <p className="text-base md:text-lg font-bold text-emerald-600 mt-1">{rp(summary.uangMasuk)}</p>
         </div>
         <div className="bg-stone-100 p-4 rounded-2xl border border-stone-200 col-span-2 md:col-span-1">
-          <p className="text-xs text-stone-600 font-medium">Total HPP</p>
+          <p className="text-xs text-stone-600 font-medium">Total HPP (Proporsional)</p>
           <p className="text-base md:text-lg font-bold text-stone-800 mt-1">{rp(summary.totalHpp)}</p>
         </div>
         <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
@@ -1586,7 +1593,6 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               );
             })()}
 
-            {/* Ubah Status Cepat (Disembunyikan saat cetak struk) */}
             <div className="pt-2 border-t border-stone-100 print:hidden">
               <p className="text-[10px] font-semibold text-stone-500 mb-1.5">
                 Ubah Status Pengerjaan:
@@ -1650,25 +1656,25 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
   const [newGaji, setNewGaji] = useState(settings.gaji_diri_persen);
 
-  const totalOmzet = summary.omzet;
+  const uangMasuk = summary.uangMasuk;
   const totalHpp = summary.totalHpp;
   const danaBrand = summary.danaBrand;
   const totalPengeluaran = summary.totalPengeluaran;
 
-  const sisaGajiDiri = totalOmzet - totalHpp - danaBrand;
+  const sisaGajiDiri = uangMasuk - totalHpp - danaBrand;
   const modalBrandDanHpp = danaBrand + totalHpp;
   const sisaKasBrand = modalBrandDanHpp - totalPengeluaran;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-sm shadow-sm">
-        <h3 className="font-bold text-base text-stone-800">Ringkasan Laba Rugi</h3>
+        <h3 className="font-bold text-base text-stone-800">Ringkasan Laba Rugi (Proporsional)</h3>
         <div className="flex justify-between">
-          <span className="text-stone-500">Total Omzet</span>
-          <span className="font-bold">{rp(totalOmzet)}</span>
+          <span className="text-stone-500">Uang Masuk / DP</span>
+          <span className="font-bold text-emerald-600">{rp(uangMasuk)}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-stone-500">Dikurangi: Total HPP</span>
+          <span className="text-stone-500">Dikurangi: HPP Proporsional</span>
           <span className="font-semibold text-stone-700">- {rp(totalHpp)}</span>
         </div>
         <div className="flex justify-between">
@@ -1686,7 +1692,7 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
       <div className="bg-white p-5 rounded-2xl border border-amber-200 space-y-3 text-sm shadow-sm">
         <h3 className="font-bold text-base text-amber-900">Kas Brand & HPP (Stok)</h3>
         <div className="flex justify-between">
-          <span className="text-stone-500">Total HPP</span>
+          <span className="text-stone-500">HPP Proporsional</span>
           <span className="font-semibold">{rp(totalHpp)}</span>
         </div>
         <div className="flex justify-between">
