@@ -32,6 +32,8 @@ const rp = (num) =>
     maximumFractionDigits: 0,
   }).format(num || 0);
 
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [settings, setSettings] = useState({ gaji_diri_persen: 40, brand_persen: 60 });
@@ -84,10 +86,8 @@ export default function App() {
 
       omzet += tagihan;
       uangMasuk += masuk;
-      // HPP tetap dihitung utuh 100% sejak orderan masuk
       totalHpp += hppTotal;
 
-      // Sisa uang masuk setelah dikurangi HPP & ongkos bantu baru dibagi ke Gaji Diri & Dana Brand
       const marginMasuk = masuk - hppTotal - ongkosBantu;
       if (marginMasuk > 0) {
         gajiDiri += marginMasuk * gPersen;
@@ -209,9 +209,13 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
 
   const updateStatusKerja = async (id, nextStatus) => {
     try {
+      const patchBody = {
+        status_pengerjaan: nextStatus,
+        tanggal_selesai: nextStatus === 'Selesai' ? todayStr() : null,
+      };
       await sbFetch(`orders?id=eq.${id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status_pengerjaan: nextStatus }),
+        body: JSON.stringify(patchBody),
       });
       onRefresh();
     } catch (err) {
@@ -228,7 +232,7 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
         body: JSON.stringify({
           status_pelunasan: 'Lunas',
           uang_masuk: tagihanTotal,
-          tanggal_pelunasan: new Date().toISOString().slice(0, 10),
+          tanggal_pelunasan: todayStr(),
         }),
       });
       onRefresh();
@@ -832,6 +836,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [uangMasuk, setUangMasuk] = useState(0);
   const [statusPelunasan, setStatusPelunasan] = useState('DP');
   const [statusPengerjaan, setStatusPengerjaan] = useState('Belum Dikerjakan');
+  const [tanggalPemesanan, setTanggalPemesanan] = useState(todayStr());
+  const [tanggalSelesai, setTanggalSelesai] = useState('');
 
   const [expTipe, setExpTipe] = useState('BAHAN_BAKU');
   const [expNama, setExpNama] = useState('');
@@ -859,6 +865,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setUangMasuk(0);
     setStatusPelunasan('DP');
     setStatusPengerjaan('Belum Dikerjakan');
+    setTanggalPemesanan(todayStr());
+    setTanggalSelesai('');
   };
 
   const resetExpForm = () => {
@@ -907,6 +915,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setUangMasuk(Number(o.uang_masuk || 0));
     setStatusPelunasan(o.status_pelunasan || 'DP');
     setStatusPengerjaan(o.status_pengerjaan || 'Belum Dikerjakan');
+    setTanggalPemesanan(o.tanggal_pemesanan || todayStr());
+    setTanggalSelesai(o.tanggal_selesai || '');
     setSubTab('order');
     setShowOrderForm(true);
     setSelectedOrderDetail(null);
@@ -917,6 +927,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     e.preventDefault();
     setSavingOrder(true);
     try {
+      const finalTanggalSelesai =
+        statusPengerjaan === 'Selesai' ? tanggalSelesai || todayStr() : tanggalSelesai || null;
+
       const payload = {
         nama_pembeli: namaPembeli,
         asal_negara: asalNegara,
@@ -936,6 +949,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         uang_masuk: Number(uangMasuk || 0),
         status_pelunasan: statusPelunasan,
         status_pengerjaan: statusPengerjaan,
+        tanggal_pemesanan: tanggalPemesanan || todayStr(),
+        tanggal_selesai: finalTanggalSelesai,
       };
 
       if (editingOrderId) {
@@ -961,12 +976,18 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
   const handleQuickStatus = async (id, nextStatus) => {
     try {
+      const newTanggalSelesai = nextStatus === 'Selesai' ? todayStr() : null;
       await sbFetch(`orders?id=eq.${id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status_pengerjaan: nextStatus }),
+        body: JSON.stringify({
+          status_pengerjaan: nextStatus,
+          tanggal_selesai: newTanggalSelesai,
+        }),
       });
       setSelectedOrderDetail((prev) =>
-        prev && prev.id === id ? { ...prev, status_pengerjaan: nextStatus } : prev
+        prev && prev.id === id
+          ? { ...prev, status_pengerjaan: nextStatus, tanggal_selesai: newTanggalSelesai }
+          : prev
       );
       onRefresh();
     } catch (err) {
@@ -1273,17 +1294,37 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
               </div>
 
-              <div>
-                <label className="text-stone-600 font-semibold">Status Orderan / Pengerjaan</label>
-                <select
-                  value={statusPengerjaan}
-                  onChange={(e) => setStatusPengerjaan(e.target.value)}
-                  className="w-full border border-rose-200 bg-rose-50/40 rounded-xl p-2.5 mt-0.5 font-medium"
-                >
-                  <option value="Belum Dikerjakan">1. Belum Dikerjakan (Masuk Antrian Rajutan)</option>
-                  <option value="Proses Pengerjaan">2. Sedang Dikerjakan (Masuk Antrian Rajutan)</option>
-                  <option value="Selesai">3. Sudah Selesai</option>
-                </select>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-stone-500">Tanggal Pemesanan</label>
+                  <input
+                    type="date"
+                    value={tanggalPemesanan}
+                    onChange={(e) => setTanggalPemesanan(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
+                <div>
+                  <label className="text-stone-500">Tanggal Selesai</label>
+                  <input
+                    type="date"
+                    value={tanggalSelesai}
+                    onChange={(e) => setTanggalSelesai(e.target.value)}
+                    className="w-full border rounded-xl p-2 mt-0.5"
+                  />
+                </div>
+                <div>
+                  <label className="text-stone-600 font-semibold">Status Pengerjaan</label>
+                  <select
+                    value={statusPengerjaan}
+                    onChange={(e) => setStatusPengerjaan(e.target.value)}
+                    className="w-full border border-rose-200 bg-rose-50/40 rounded-xl p-2 mt-0.5 font-medium"
+                  >
+                    <option value="Belum Dikerjakan">1. Belum Dikerjakan</option>
+                    <option value="Proses Pengerjaan">2. Sedang Dikerjakan</option>
+                    <option value="Selesai">3. Sudah Selesai</option>
+                  </select>
+                </div>
               </div>
 
               <div className="flex gap-2 pt-1">
@@ -1503,9 +1544,14 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 ✨ ZORA STAR
               </h2>
               <p className="text-[11px] text-stone-500">Crochet Studio — Struk Pesanan</p>
-              <p className="text-[10px] text-stone-400 mt-0.5">
-                {selectedOrderDetail.tanggal_pemesanan || new Date().toISOString().slice(0, 10)}
-              </p>
+              <div className="flex justify-center gap-4 text-[10px] text-stone-500 mt-1.5">
+                <span>
+                  <b>Tgl Pesan:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
+                </span>
+                <span>
+                  <b>Tgl Selesai:</b> {selectedOrderDetail.tanggal_selesai || '-'}
+                </span>
+              </div>
             </div>
 
             <div className="space-y-1 text-[11px]">
