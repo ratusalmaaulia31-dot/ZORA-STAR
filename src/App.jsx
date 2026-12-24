@@ -52,8 +52,8 @@ export default function App() {
         sbFetch('app_settings?select=*&limit=1'),
         sbFetch('packaging_items?select=*&order=id.asc'),
         sbFetch('products?select=*&order=kode_produk.asc'),
-        sbFetch('orders?select=*&order=tanggal_pemesanan.desc'),
-        sbFetch('expenses?select=*&order=tanggal.desc'),
+        sbFetch('orders?select=*&order=tanggal_pemesanan.asc,id.asc'),
+        sbFetch('expenses?select=*&order=tanggal.asc,id.asc'),
       ]);
 
       if (setData && setData[0]) setSettings(setData[0]);
@@ -1371,7 +1371,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)
                       </p>
                       <p className="text-stone-500 mt-0.5">
-                        {o.payment_method} • {o.status_pelunasan} •{' '}
+                        {o.tanggal_pemesanan || '-'} • {o.payment_method} • {o.status_pelunasan} •{' '}
                         <span
                           className={`font-semibold ${
                             o.status_pengerjaan === 'Selesai'
@@ -1697,87 +1697,276 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
 function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
   const [newGaji, setNewGaji] = useState(settings.gaji_diri_persen);
+  const [modePeriode, setModePeriode] = useState('ALL'); // ALL | BULAN | TAHUN
+  const [selectedBulan, setSelectedBulan] = useState(todayStr().slice(0, 7)); // YYYY-MM
+  const [selectedTahun, setSelectedTahun] = useState(todayStr().slice(0, 4)); // YYYY
 
-  const uangMasuk = summary.uangMasuk;
-  const totalHpp = summary.totalHpp;
-  const danaBrand = summary.danaBrand;
-  const totalPengeluaran = summary.totalPengeluaran;
+  const availableMonths = useMemo(() => {
+    const set = new Set([todayStr().slice(0, 7)]);
+    orders.forEach((o) => {
+      if (o.tanggal_pemesanan) set.add(String(o.tanggal_pemesanan).slice(0, 7));
+    });
+    expenses.forEach((e) => {
+      if (e.tanggal) set.add(String(e.tanggal).slice(0, 7));
+    });
+    return Array.from(set).sort().reverse();
+  }, [orders, expenses]);
+
+  const availableYears = useMemo(() => {
+    const set = new Set([todayStr().slice(0, 4)]);
+    orders.forEach((o) => {
+      if (o.tanggal_pemesanan) set.add(String(o.tanggal_pemesanan).slice(0, 4));
+    });
+    expenses.forEach((e) => {
+      if (e.tanggal) set.add(String(e.tanggal).slice(0, 4));
+    });
+    return Array.from(set).sort().reverse();
+  }, [orders, expenses]);
+
+  const filteredSummary = useMemo(() => {
+    if (modePeriode === 'ALL') return summary;
+
+    const matchDate = (d) => {
+      if (!d) return false;
+      const s = String(d);
+      return modePeriode === 'BULAN' ? s.startsWith(selectedBulan) : s.startsWith(selectedTahun);
+    };
+
+    const filteredOrders = orders.filter((o) => matchDate(o.tanggal_pemesanan));
+    const filteredExpenses = expenses.filter((e) => matchDate(e.tanggal));
+
+    let omzet = 0, uangMasuk = 0, gajiDiri = 0, danaBrand = 0, totalHpp = 0;
+    const gPersen = settings.gaji_diri_persen / 100;
+    const bPersen = settings.brand_persen / 100;
+
+    filteredOrders.forEach((o) => {
+      const tagihan =
+        Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
+      const masuk = Number(o.uang_masuk || 0);
+      const ongkosBantu = Number(o.ongkos_jasa_bantu || 0);
+      const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
+
+      omzet += tagihan;
+      uangMasuk += masuk;
+      totalHpp += hppTotal;
+
+      const marginMasuk = masuk - hppTotal - ongkosBantu;
+      if (marginMasuk > 0) {
+        gajiDiri += marginMasuk * gPersen;
+        danaBrand += marginMasuk * bPersen;
+      }
+    });
+
+    const totalPengeluaran = filteredExpenses.reduce((acc, e) => acc + Number(e.nominal || 0), 0);
+    return { omzet, uangMasuk, gajiDiri, danaBrand, totalHpp, totalPengeluaran };
+  }, [modePeriode, selectedBulan, selectedTahun, orders, expenses, settings, summary]);
+
+  const rekapBulanan = useMemo(() => {
+    const map = {};
+    const gPersen = settings.gaji_diri_persen / 100;
+    const bPersen = settings.brand_persen / 100;
+
+    orders.forEach((o) => {
+      const key = (o.tanggal_pemesanan || 'Tanpa Tanggal').slice(0, 7);
+      if (!map[key]) map[key] = { uangMasuk: 0, hpp: 0, danaBrand: 0, pengeluaran: 0 };
+      const masuk = Number(o.uang_masuk || 0);
+      const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
+      const ongkosBantu = Number(o.ongkos_jasa_bantu || 0);
+      const marginMasuk = masuk - hppTotal - ongkosBantu;
+
+      map[key].uangMasuk += masuk;
+      map[key].hpp += hppTotal;
+      if (marginMasuk > 0) map[key].danaBrand += marginMasuk * bPersen;
+    });
+
+    expenses.forEach((e) => {
+      const key = (e.tanggal || 'Tanpa Tanggal').slice(0, 7);
+      if (!map[key]) map[key] = { uangMasuk: 0, hpp: 0, danaBrand: 0, pengeluaran: 0 };
+      map[key].pengeluaran += Number(e.nominal || 0);
+    });
+
+    return Object.entries(map)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([periode, d]) => {
+        const sisaGaji = d.uangMasuk - d.hpp - d.danaBrand;
+        const sisaKas = d.hpp + d.danaBrand - d.pengeluaran;
+        return { periode, ...d, sisaGaji, sisaKas, gPersen };
+      });
+  }, [orders, expenses, settings]);
+
+  const uangMasuk = filteredSummary.uangMasuk;
+  const totalHpp = filteredSummary.totalHpp;
+  const danaBrand = filteredSummary.danaBrand;
+  const totalPengeluaran = filteredSummary.totalPengeluaran;
 
   const sisaGajiDiri = uangMasuk - totalHpp - danaBrand;
   const modalBrandDanHpp = danaBrand + totalHpp;
   const sisaKasBrand = modalBrandDanHpp - totalPengeluaran;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-sm shadow-sm">
-        <h3 className="font-bold text-base text-stone-800">Ringkasan Laba Rugi</h3>
-        <div className="flex justify-between">
-          <span className="text-stone-500">Uang Masuk / DP</span>
-          <span className="font-bold text-emerald-600">{rp(uangMasuk)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-stone-500">Dikurangi: Total HPP</span>
-          <span className="font-semibold text-stone-700">- {rp(totalHpp)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-stone-500">
-            Dikurangi: Dana Brand ({settings.brand_persen}%)
-          </span>
-          <span className="font-semibold text-amber-700">- {rp(danaBrand)}</span>
-        </div>
-        <div className="flex justify-between border-t pt-3 text-base">
-          <span className="font-bold">Sisa Gaji Diri</span>
-          <span className="font-bold text-rose-600">{rp(sisaGajiDiri)}</span>
-        </div>
-      </div>
-
-      <div className="bg-white p-5 rounded-2xl border border-amber-200 space-y-3 text-sm shadow-sm">
-        <h3 className="font-bold text-base text-amber-900">Kas Brand & HPP (Stok)</h3>
-        <div className="flex justify-between">
-          <span className="text-stone-500">Total HPP</span>
-          <span className="font-semibold">{rp(totalHpp)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-stone-500">Dana Brand ({settings.brand_persen}%)</span>
-          <span className="font-semibold text-amber-700">+ {rp(danaBrand)}</span>
-        </div>
-        <div className="flex justify-between border-t pt-2">
-          <span className="text-stone-600 font-medium">Total Kas Modal</span>
-          <span className="font-bold">{rp(modalBrandDanHpp)}</span>
-        </div>
-        <div className="flex justify-between">
-          <span className="text-stone-500">Dikurangi: Pengeluaran / Stok</span>
-          <span className="font-semibold text-rose-600">- {rp(totalPengeluaran)}</span>
-        </div>
-        <div className="flex justify-between border-t pt-3 text-base">
-          <span className="font-bold">Sisa Kas Brand & HPP</span>
-          <span className={`font-bold ${sisaKasBrand >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-            {rp(sisaKasBrand)}
-          </span>
-        </div>
-      </div>
-
-      <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-xs shadow-sm h-fit">
-        <h3 className="font-bold text-base text-stone-800">Pengaturan Split Margin</h3>
-        <p className="text-stone-500">
-          Saat ini: Gaji Diri <b>{settings.gaji_diri_persen}%</b> : Dana Brand{' '}
-          <b>{settings.brand_persen}%</b>
-        </p>
-        <div className="flex gap-2 items-center pt-1">
-          <input
-            type="number"
-            min="0"
-            max="100"
-            value={newGaji}
-            onChange={(e) => setNewGaji(Number(e.target.value))}
-            className="border rounded-xl p-2.5 w-24 text-sm"
-          />
+    <div className="space-y-5">
+      <div className="bg-white p-4 rounded-2xl border border-stone-100 flex flex-wrap items-center gap-2.5 text-xs shadow-sm">
+        <span className="font-bold text-stone-700">Periode:</span>
+        {[
+          { id: 'ALL', label: 'Semua Waktu' },
+          { id: 'BULAN', label: 'Per Bulan' },
+          { id: 'TAHUN', label: 'Per Tahun' },
+        ].map((m) => (
           <button
-            onClick={() => onUpdateSettings(newGaji)}
-            className="bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
+            key={m.id}
+            type="button"
+            onClick={() => setModePeriode(m.id)}
+            className={`px-3.5 py-1.5 rounded-xl font-semibold ${
+              modePeriode === m.id
+                ? 'bg-rose-500 text-white'
+                : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+            }`}
           >
-            Simpan Split
+            {m.label}
           </button>
+        ))}
+
+        {modePeriode === 'BULAN' && (
+          <select
+            value={selectedBulan}
+            onChange={(e) => setSelectedBulan(e.target.value)}
+            className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700"
+          >
+            {availableMonths.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {modePeriode === 'TAHUN' && (
+          <select
+            value={selectedTahun}
+            onChange={(e) => setSelectedTahun(e.target.value)}
+            className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700"
+          >
+            {availableYears.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-sm shadow-sm">
+          <h3 className="font-bold text-base text-stone-800">
+            Ringkasan Laba Rugi{' '}
+            <span className="text-xs font-normal text-stone-400">
+              ({modePeriode === 'ALL' ? 'Semua' : modePeriode === 'BULAN' ? selectedBulan : selectedTahun})
+            </span>
+          </h3>
+          <div className="flex justify-between">
+            <span className="text-stone-500">Uang Masuk / DP</span>
+            <span className="font-bold text-emerald-600">{rp(uangMasuk)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-500">Dikurangi: Total HPP</span>
+            <span className="font-semibold text-stone-700">- {rp(totalHpp)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-500">
+              Dikurangi: Dana Brand ({settings.brand_persen}%)
+            </span>
+            <span className="font-semibold text-amber-700">- {rp(danaBrand)}</span>
+          </div>
+          <div className="flex justify-between border-t pt-3 text-base">
+            <span className="font-bold">Sisa Gaji Diri</span>
+            <span className="font-bold text-rose-600">{rp(sisaGajiDiri)}</span>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-amber-200 space-y-3 text-sm shadow-sm">
+          <h3 className="font-bold text-base text-amber-900">Kas Brand & HPP (Stok)</h3>
+          <div className="flex justify-between">
+            <span className="text-stone-500">Total HPP</span>
+            <span className="font-semibold">{rp(totalHpp)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-500">Dana Brand ({settings.brand_persen}%)</span>
+            <span className="font-semibold text-amber-700">+ {rp(danaBrand)}</span>
+          </div>
+          <div className="flex justify-between border-t pt-2">
+            <span className="text-stone-600 font-medium">Total Kas Modal</span>
+            <span className="font-bold">{rp(modalBrandDanHpp)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-stone-500">Dikurangi: Pengeluaran / Stok</span>
+            <span className="font-semibold text-rose-600">- {rp(totalPengeluaran)}</span>
+          </div>
+          <div className="flex justify-between border-t pt-3 text-base">
+            <span className="font-bold">Sisa Kas Brand & HPP</span>
+            <span className={`font-bold ${sisaKasBrand >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+              {rp(sisaKasBrand)}
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-xs shadow-sm h-fit">
+          <h3 className="font-bold text-base text-stone-800">Pengaturan Split Margin</h3>
+          <p className="text-stone-500">
+            Saat ini: Gaji Diri <b>{settings.gaji_diri_persen}%</b> : Dana Brand{' '}
+            <b>{settings.brand_persen}%</b>
+          </p>
+          <div className="flex gap-2 items-center pt-1">
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={newGaji}
+              onChange={(e) => setNewGaji(Number(e.target.value))}
+              className="border rounded-xl p-2.5 w-24 text-sm"
+            />
+            <button
+              onClick={() => onUpdateSettings(newGaji)}
+              className="bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm"
+            >
+              Simpan Split
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white p-5 rounded-2xl border border-stone-100 shadow-sm space-y-3">
+        <h3 className="font-bold text-sm md:text-base text-stone-800">
+          📅 Rekap Laba Rugi Per Bulan
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left">
+            <thead>
+              <tr className="border-b text-stone-500">
+                <th className="py-2 pr-3">Bulan</th>
+                <th className="py-2 pr-3">Uang Masuk</th>
+                <th className="py-2 pr-3">HPP</th>
+                <th className="py-2 pr-3">Dana Brand</th>
+                <th className="py-2 pr-3">Pengeluaran</th>
+                <th className="py-2 pr-3">Sisa Gaji Diri</th>
+                <th className="py-2">Sisa Kas Brand</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rekapBulanan.map((row) => (
+                <tr key={row.periode} className="border-b last:border-b-0">
+                  <td className="py-2.5 pr-3 font-semibold">{row.periode}</td>
+                  <td className="py-2.5 pr-3 text-emerald-700 font-medium">{rp(row.uangMasuk)}</td>
+                  <td className="py-2.5 pr-3">{rp(row.hpp)}</td>
+                  <td className="py-2.5 pr-3 text-amber-700">{rp(row.danaBrand)}</td>
+                  <td className="py-2.5 pr-3 text-rose-600">{rp(row.pengeluaran)}</td>
+                  <td className="py-2.5 pr-3 font-bold text-rose-600">{rp(row.sisaGaji)}</td>
+                  <td className={`py-2.5 font-bold ${row.sisaKas >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    {rp(row.sisaKas)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
