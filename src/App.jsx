@@ -6,8 +6,7 @@ const SUPABASE_KEY = (
   'sb_publishable_maejq-J_HzNxggCMtx0g1Q_Bj5Aj'
 ).trim();
 
-// Ganti dengan '/logo-zora.jpg' (taruh IMG_2069.jpg di folder public/) atau data:image/jpeg;base64,...
-const LOGO_ZORA_SRC = '/logo-zora.jpg';
+const LOGO_ZORA_SRC = '/IMG_2069.jpeg';
 
 async function sbFetch(path, options = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -1084,6 +1083,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     }
   };
 
+  const openOrderDetail = (order) => {
+    setLogoBroken(false);
+    setSelectedOrderDetail(order);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex gap-2 bg-stone-200/70 p-1 rounded-xl text-xs md:text-sm font-semibold print:hidden">
@@ -1388,7 +1392,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               return (
                 <div
                   key={o.id}
-                  onClick={() => setSelectedOrderDetail(o)}
+                  onClick={() => openOrderDetail(o)}
                   className="bg-white p-4 rounded-2xl border border-stone-100 text-xs cursor-pointer hover:border-rose-200 transition shadow-sm"
                 >
                   <div className="flex justify-between items-start gap-2">
@@ -1421,7 +1425,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedOrderDetail(o);
+                        openOrderDetail(o);
                       }}
                       className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg font-medium"
                     >
@@ -1574,10 +1578,10 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         src={LOGO_ZORA_SRC}
                         alt="Logo Zora Star"
                         onError={() => setLogoBroken(true)}
-                        className="w-28 h-24 object-contain"
+                        className="w-32 h-28 object-contain"
                       />
                     ) : (
-                      <div className="text-center leading-none py-1">
+                      <div className="text-center leading-tight py-1">
                         <p className="text-2xl font-bold tracking-wider text-rose-400">ZORA</p>
                         <p className="text-xl font-bold tracking-widest text-sky-400">STAR</p>
                       </div>
