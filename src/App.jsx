@@ -1535,158 +1535,189 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk */}
+      {/* Modal Detail Transaksi & Cetak Struk (Model Bingkai Ganda, Format Tulisan Lama) */}
       {selectedOrderDetail && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 print:static print:bg-white print:p-0">
-          <div className="bg-white w-full max-w-md rounded-2xl p-6 shadow-xl space-y-3 text-xs print:shadow-none print:max-w-full print:rounded-none">
-            <div className="text-center border-b border-dashed border-stone-300 pb-3">
-              <h2 className="font-bold text-base tracking-wide text-rose-600">
-                ✨ ZORA STAR
-              </h2>
-              <p className="text-[11px] text-stone-500">Crochet Studio — Struk Pesanan</p>
-              <div className="flex justify-center gap-4 text-[10px] text-stone-500 mt-1.5">
-                <span>
-                  <b>Tgl Pesan:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
-                </span>
-                <span>
-                  <b>Tgl Selesai:</b> {selectedOrderDetail.tanggal_selesai || '-'}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1 text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-stone-500">Pembeli</span>
-                <span className="font-semibold">{selectedOrderDetail.nama_pembeli}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Negara</span>
-                <span>{selectedOrderDetail.asal_negara || 'Indonesia'}</span>
-              </div>
-              {selectedOrderDetail.no_wa && (
-                <div className="flex justify-between">
-                  <span className="text-stone-500">No. WA</span>
-                  <span>{selectedOrderDetail.no_wa}</span>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto print:static print:bg-white print:p-0">
+          <div className="w-full max-w-md space-y-3 print:max-w-full">
+            <div className="bg-white p-2.5 border-2 border-stone-900 print:border-stone-900">
+              <div className="border border-stone-900 p-4 space-y-3 text-xs text-stone-800">
+                <div className="text-center border-b-4 border-stone-900 pb-3">
+                  <div className="flex justify-center mb-1.5">
+                    <svg
+                      viewBox="0 0 120 72"
+                      className="w-20 h-12"
+                      fill="none"
+                      aria-label="Logo Zora Star"
+                    >
+                      <path
+                        d="M42 14 C48 8, 72 8, 78 14 C75 20, 45 20, 42 14 Z"
+                        fill="#f43f5e"
+                        stroke="#1c1917"
+                        strokeWidth="2.5"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M60 22 L66 36 L81 37 L69 47 L73 62 L60 54 L47 62 L51 47 L39 37 L54 36 Z"
+                        fill="#fff1f2"
+                        stroke="#1c1917"
+                        strokeWidth="2.6"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
+                  <h2 className="font-bold text-base tracking-wide text-rose-600">
+                    ✨ ZORA STAR
+                  </h2>
+                  <p className="text-[11px] text-stone-500">Crochet Studio — Struk Pesanan</p>
+                  <div className="flex justify-center gap-4 text-[10px] text-stone-500 mt-1.5 border-t border-stone-900 pt-1.5">
+                    <span>
+                      <b>Tgl Pesan:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
+                    </span>
+                    <span>
+                      <b>Tgl Selesai:</b> {selectedOrderDetail.tanggal_selesai || '-'}
+                    </span>
+                  </div>
                 </div>
-              )}
-              {selectedOrderDetail.alamat && (
-                <div className="flex justify-between gap-4">
-                  <span className="text-stone-500 shrink-0">Alamat</span>
-                  <span className="text-right">{selectedOrderDetail.alamat}</span>
-                </div>
-              )}
-            </div>
 
-            <div className="border-t border-b border-dashed border-stone-300 py-2.5 space-y-1">
-              <p className="font-bold text-sm">
-                {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
-              </p>
-              <p className="text-stone-500">
-                Kode: {selectedOrderDetail.kode_produk || 'CUSTOM'}
-              </p>
-              {selectedOrderDetail.warna && (
-                <p className="text-stone-600">Warna: {selectedOrderDetail.warna}</p>
-              )}
-              {selectedOrderDetail.note_custom && (
-                <p className="text-stone-600">Catatan: {selectedOrderDetail.note_custom}</p>
-              )}
-            </div>
-
-            {(() => {
-              const subtotal =
-                Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
-              const diskon = Number(selectedOrderDetail.potongan || 0);
-              const total = subtotal - diskon;
-              const masuk = Number(selectedOrderDetail.uang_masuk || 0);
-              const sisa = Math.max(0, total - masuk);
-              return (
-                <div className="space-y-1 text-[11px]">
+                <div className="space-y-1 text-[11px] border-b-2 border-stone-900 pb-2.5">
                   <div className="flex justify-between">
-                    <span className="text-stone-500">Harga Satuan</span>
-                    <span>{rp(selectedOrderDetail.harga_satuan)}</span>
+                    <span className="text-stone-500">Pembeli</span>
+                    <span className="font-semibold">{selectedOrderDetail.nama_pembeli}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-stone-500">Subtotal ({selectedOrderDetail.jumlah}x)</span>
-                    <span>{rp(subtotal)}</span>
+                    <span className="text-stone-500">Negara</span>
+                    <span>{selectedOrderDetail.asal_negara || 'Indonesia'}</span>
                   </div>
-                  {diskon > 0 && (
-                    <div className="flex justify-between text-rose-600">
-                      <span>Potongan / Diskon</span>
-                      <span>- {rp(diskon)}</span>
+                  {selectedOrderDetail.no_wa && (
+                    <div className="flex justify-between">
+                      <span className="text-stone-500">No. WA</span>
+                      <span>{selectedOrderDetail.no_wa}</span>
                     </div>
                   )}
-                  <div className="flex justify-between font-bold text-sm pt-1 border-t">
-                    <span>Total Tagihan</span>
-                    <span>{rp(total)}</span>
-                  </div>
-                  <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Sudah Dibayar ({selectedOrderDetail.payment_method})</span>
-                    <span>{rp(masuk)}</span>
-                  </div>
-                  <div className="flex justify-between font-bold text-rose-600">
-                    <span>Sisa Tagihan</span>
-                    <span>{rp(sisa)}</span>
-                  </div>
-                  <div className="flex justify-between pt-1 text-[10px] text-stone-500">
-                    <span>Status: {selectedOrderDetail.status_pelunasan}</span>
-                    <span>Pengerjaan: {selectedOrderDetail.status_pengerjaan}</span>
-                  </div>
+                  {selectedOrderDetail.alamat && (
+                    <div className="flex justify-between gap-4">
+                      <span className="text-stone-500 shrink-0">Alamat</span>
+                      <span className="text-right">{selectedOrderDetail.alamat}</span>
+                    </div>
+                  )}
                 </div>
-              );
-            })()}
 
-            <div className="pt-2 border-t border-stone-100 print:hidden">
-              <p className="text-[10px] font-semibold text-stone-500 mb-1.5">
-                Ubah Status Pengerjaan:
-              </p>
-              <div className="grid grid-cols-3 gap-1.5 text-[10px]">
-                {[
-                  { val: 'Belum Dikerjakan', label: 'Belum' },
-                  { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
-                  { val: 'Selesai', label: 'Selesai' },
-                ].map((st) => (
-                  <button
-                    key={st.val}
-                    type="button"
-                    onClick={() => handleQuickStatus(selectedOrderDetail.id, st.val)}
-                    className={`py-1.5 rounded-lg font-semibold border transition ${
-                      selectedOrderDetail.status_pengerjaan === st.val
-                        ? 'bg-rose-500 text-white border-rose-500'
-                        : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
+                <div className="border-b-4 border-stone-900 pb-2.5 space-y-1">
+                  <p className="font-bold text-sm">
+                    {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
+                  </p>
+                  <p className="text-stone-500">
+                    Kode: {selectedOrderDetail.kode_produk || 'CUSTOM'}
+                  </p>
+                  {selectedOrderDetail.warna && (
+                    <p className="text-stone-600">Warna: {selectedOrderDetail.warna}</p>
+                  )}
+                  {selectedOrderDetail.note_custom && (
+                    <p className="text-stone-600">Catatan: {selectedOrderDetail.note_custom}</p>
+                  )}
+                </div>
+
+                {(() => {
+                  const subtotal =
+                    Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
+                  const diskon = Number(selectedOrderDetail.potongan || 0);
+                  const total = subtotal - diskon;
+                  const masuk = Number(selectedOrderDetail.uang_masuk || 0);
+                  const sisa = Math.max(0, total - masuk);
+                  return (
+                    <div className="space-y-1 text-[11px]">
+                      <div className="flex justify-between">
+                        <span className="text-stone-500">Harga Satuan</span>
+                        <span>{rp(selectedOrderDetail.harga_satuan)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-stone-500">
+                          Subtotal ({selectedOrderDetail.jumlah}x)
+                        </span>
+                        <span>{rp(subtotal)}</span>
+                      </div>
+                      {diskon > 0 && (
+                        <div className="flex justify-between text-rose-600">
+                          <span>Potongan / Diskon</span>
+                          <span>- {rp(diskon)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-bold text-sm pt-1.5 border-t-2 border-stone-900">
+                        <span>Total Tagihan</span>
+                        <span>{rp(total)}</span>
+                      </div>
+                      <div className="flex justify-between text-emerald-700 font-semibold">
+                        <span>Sudah Dibayar ({selectedOrderDetail.payment_method})</span>
+                        <span>{rp(masuk)}</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-rose-600">
+                        <span>Sisa Tagihan</span>
+                        <span>{rp(sisa)}</span>
+                      </div>
+                      <div className="flex justify-between pt-1.5 border-t border-stone-300 text-[10px] text-stone-500">
+                        <span>Status: {selectedOrderDetail.status_pelunasan}</span>
+                        <span>Pengerjaan: {selectedOrderDetail.status_pengerjaan}</span>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                <p className="text-center text-[10px] text-stone-400 border-t border-stone-900 pt-2">
+                  Terima kasih telah mendukung karya rajut ZORA STAR 🧶
+                </p>
               </div>
             </div>
 
-            <p className="text-center text-[10px] text-stone-400 pt-1">
-              Terima kasih telah mendukung karya rajut ZORA STAR 🧶
-            </p>
+            <div className="bg-white rounded-2xl p-3.5 shadow-xl space-y-2.5 text-xs print:hidden">
+              <div>
+                <p className="text-[10px] font-semibold text-stone-500 mb-1.5">
+                  Ubah Status Pengerjaan:
+                </p>
+                <div className="grid grid-cols-3 gap-1.5 text-[10px]">
+                  {[
+                    { val: 'Belum Dikerjakan', label: 'Belum' },
+                    { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
+                    { val: 'Selesai', label: 'Selesai' },
+                  ].map((st) => (
+                    <button
+                      key={st.val}
+                      type="button"
+                      onClick={() => handleQuickStatus(selectedOrderDetail.id, st.val)}
+                      className={`py-1.5 rounded-lg font-semibold border transition ${
+                        selectedOrderDetail.status_pengerjaan === st.val
+                          ? 'bg-rose-500 text-white border-rose-500'
+                          : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-            <div className="flex gap-2 pt-2 print:hidden">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl"
-              >
-                🖨️ Cetak Struk
-              </button>
-              <button
-                type="button"
-                onClick={() => handleStartEditOrder(selectedOrderDetail)}
-                className="bg-stone-100 text-stone-700 font-bold px-3.5 py-2.5 rounded-xl"
-              >
-                ✏️
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedOrderDetail(null)}
-                className="bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl"
-              >
-                Tutup
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl"
+                >
+                  🖨️ Cetak Struk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStartEditOrder(selectedOrderDetail)}
+                  className="bg-stone-100 text-stone-700 font-bold px-3.5 py-2.5 rounded-xl"
+                >
+                  ✏️
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrderDetail(null)}
+                  className="bg-stone-800 text-white font-bold px-4 py-2.5 rounded-xl"
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
         </div>
