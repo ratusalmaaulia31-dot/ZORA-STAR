@@ -1,24 +1,3 @@
-Siap, desain struk tiket pastel sebelumnya kita buang total dan ganti ke **desain struk editorial bergaya `IMG_6591.jpeg`**—bersih, tajam, dengan nuansa biru *slate/navy* (`#2D5B7A`), garis titik-titik (*dotted*), kombinasi font yang khas, serta *barcode* di bagian bawah.
-
-### Detail Desain Struk Baru (`IMG_6591.jpeg`)
-
-* **Header Brand:** Judul `ZORA STAR` bergaya *rounded display* biru (`Fredoka` / `Baloo 2` bold) di atas kertas putih bersih.
-* **Tipografi:**
-* Judul item & angka besar: **Serif editorial** (`Playfair Display` / `Libre Baskerville`) seperti `Woof & Floof`.
-* Label, nomor urut (`01`), `Amount:`, tanggal, & kode: **Monospace struk** (`Space Mono` / `Courier Prime`).
-
-
-* **Struktur Struk:**
-* Baris header kolom (`PURCHASED ITEMS` | `AMOUNT` | `PRICE`) dengan pemisah *dotted*.
-* Blok item bernomor (`01`), deskripsi singkat (warna/catatan), `Amount: x`, harga asli coret (jika ada potongan), dan harga akhir.
-* Ringkasan `ORIGINAL SUBTOTAL`, `DISCOUNT`, `SUBTOTAL AFTER DISCOUNT`, `TOTAL AMOUNT`, `PAID`, & `BALANCE DUE`.
-* Footer tanggal, jam, kode transaksi, **barcode CSS**, status (`PAID` stamp jika lunas), dan info studio.
-
-
-
-Hapus semua isi **`src/App.jsx`**, *copy–paste* kode lengkap di bawah ini, lalu **Commit changes**:
-
-```jsx
 import React, { useState, useEffect, useMemo } from 'react';
 
 const SUPABASE_URL = 'https://orjqrywkjtwjofnmfsnx.supabase.co';
@@ -1609,5 +1588,3 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
     </div>
   );
 }
-
-```
