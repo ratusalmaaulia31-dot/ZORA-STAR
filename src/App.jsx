@@ -36,157 +36,203 @@ const rp = (num) =>
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
-function TicketReceipt({ order, paidStampBroken, onPaidStampError }) {
-  const subtotal = Number(order.harga_satuan) * Number(order.jumlah);
+function buildBarcodeBars(seedStr) {
+  const bars = [];
+  const str = String(seedStr || 'ZORASTAR');
+  for (let i = 0; i < 42; i++) {
+    const code = str.charCodeAt(i % str.length) + i * 7;
+    const width = (code % 3) + 1;
+    const gap = (code % 2) + 1;
+    bars.push({ width, gap });
+  }
+  return bars;
+}
+
+function PubblesReceipt({ order, paidStampBroken, onPaidStampError }) {
+  const qty = Number(order.jumlah || 1);
+  const unitPrice = Number(order.harga_satuan || 0);
+  const subtotal = unitPrice * qty;
   const diskon = Number(order.potongan || 0);
-  const total = subtotal - diskon;
+  const total = Math.max(0, subtotal - diskon);
   const masuk = Number(order.uang_masuk || 0);
   const sisa = Math.max(0, total - masuk);
+  const hasDiscount = diskon > 0;
+  const discountedUnit = qty > 0 ? total / qty : total;
+
+  const bars = useMemo(
+    () => buildBarcodeBars(`${order.id}-${order.kode_produk || 'ZS'}-${order.nama_pembeli || ''}`),
+    [order.id, order.kode_produk, order.nama_pembeli]
+  );
+
+  const timeLabel = useMemo(() => {
+    const now = new Date();
+    return now.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }, []);
 
   return (
-    <div className="ticket-outer shadow-2xl">
-      <div className="ticket-header-wrap">
-        <div className="ticket-header-box">
-          <div className="ticket-header-top flex items-center justify-between gap-2 pb-1 border-b border-[#6FA3B8]/60">
-            <p className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#4B7E93]">
-              TICKET • ZORA STAR
+    <div className="pubbles-sheet shadow-2xl">
+      {/* Header Brand */}
+      <div className="text-center pt-1 pb-3">
+        <h2 className="pubbles-logo text-4xl font-bold tracking-tight text-[#2B5B7C]">
+          Zora Star
+        </h2>
+        <p className="pubbles-mono text-[10px] tracking-[0.18em] text-[#2B5B7C]/80 mt-0.5">
+          {order.nama_pembeli} • {order.asal_negara || 'Indonesia'}
+        </p>
+      </div>
+
+      {/* Column Headers */}
+      <div className="pubbles-mono grid grid-cols-12 items-end text-[10px] tracking-wider text-[#2B5B7C] pb-1.5 pubbles-dotted-b">
+        <span className="col-span-6 font-semibold">PURCHASED ITEMS</span>
+        <span className="col-span-3 text-center font-semibold">AMOUNT</span>
+        <span className="col-span-3 text-right font-semibold">PRICE</span>
+      </div>
+
+      {/* Item Row */}
+      <div className="py-2.5 pubbles-dotted-b space-y-1">
+        <div className="flex items-baseline gap-2">
+          <span className="pubbles-mono text-[10px] text-[#2B5B7C]/80">01</span>
+          <h3 className="pubbles-serif text-lg font-bold text-[#1D3B52] leading-tight">
+            {order.nama_produk}
+          </h3>
+        </div>
+
+        <div className="grid grid-cols-12 items-end gap-1 pt-0.5">
+          <div className="col-span-6 pubbles-mono text-[10px] text-[#35546B] leading-snug space-y-0.5">
+            <p className="font-semibold text-[#1D3B52]">
+              Code: {order.kode_produk || 'CUSTOM'}
             </p>
-            <p className="ticket-mono text-[9px] font-bold text-[#2F5D70]">
-              ZS-{String(order.id).padStart(4, '0')}
-            </p>
+            {order.warna && <p>Shade: {order.warna}</p>}
+            {order.note_custom && <p>Note: {order.note_custom}</p>}
+            {order.alamat && <p className="truncate">Ship: {order.alamat}</p>}
           </div>
-          <div className="grid grid-cols-2 text-[10px] text-[#2F5D70]">
-            <div className="pr-2 py-0.5 border-r border-[#6FA3B8]/60">
-              <span className="text-[8px] font-bold tracking-wider uppercase block text-[#4B7E93]">
-                DATE
-              </span>
-              <span className="ticket-mono font-bold text-[#1E3B47]">
-                {order.tanggal_pemesanan || '-'}
-              </span>
+
+          <div className="col-span-3 text-center pubbles-mono text-[10px] text-[#1D3B52]">
+            Amount: {qty}
+          </div>
+
+          <div className="col-span-3 text-right leading-tight">
+            {hasDiscount && (
+              <div className="pubbles-mono text-[10px] line-through text-[#6A8294]">
+                {rp(subtotal)}
+              </div>
+            )}
+            <div className="pubbles-serif text-sm font-bold text-[#1D3B52]">
+              {rp(hasDiscount ? total : subtotal)}
             </div>
-            <div className="pl-2 py-0.5">
-              <span className="text-[8px] font-bold tracking-wider uppercase block text-[#4B7E93]">
-                WITH
-              </span>
-              <span className="font-bold text-[#1E3B47] truncate block">
-                {order.nama_pembeli}
-              </span>
-            </div>
+            {hasDiscount && (
+              <div className="pubbles-mono text-[9px] text-[#4C6E85]">
+                ({rp(discountedUnit)}/ea)
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="ticket-tear-line">
-        <span className="ticket-notch ticket-notch-left" aria-hidden="true" />
-        <div className="ticket-dash" />
-        <span className="ticket-notch ticket-notch-right" aria-hidden="true" />
+      {/* Summary Block */}
+      <div className="py-2.5 pubbles-dotted-b space-y-1 pubbles-mono text-[10px] text-[#1D3B52]">
+        <div className="flex justify-between">
+          <span className="tracking-wide">ORIGINAL SUBTOTAL:</span>
+          <span className={hasDiscount ? 'line-through text-[#6A8294]' : 'font-semibold'}>
+            {rp(subtotal)}
+          </span>
+        </div>
+
+        {hasDiscount && (
+          <>
+            <div className="flex justify-between text-[#2B5B7C]">
+              <span className="tracking-wide">ZORA FRIEND DISCOUNT:</span>
+              <span>-{rp(diskon)}</span>
+            </div>
+            <div className="flex justify-between font-semibold">
+              <span className="tracking-wide">SUBTOTAL AFTER DISCOUNT:</span>
+              <span>{rp(total)}</span>
+            </div>
+          </>
+        )}
+
+        <div className="flex justify-between items-baseline pt-1.5 text-xs font-bold text-[#1D3B52]">
+          <span className="tracking-wider">TOTAL AMOUNT:</span>
+          <span className="text-sm">{rp(total)} IDR</span>
+        </div>
+
+        <div className="flex justify-between pt-0.5 text-[#1E5631] font-semibold">
+          <span>PAID ({order.payment_method}):</span>
+          <span>{rp(masuk)}</span>
+        </div>
+
+        <div className="flex justify-between text-[#9D174D] font-semibold">
+          <span>BALANCE DUE:</span>
+          <span>{rp(sisa)}</span>
+        </div>
+
+        <div className="flex justify-between pt-1 text-[9px] text-[#4C6E85]">
+          <span>PAYMENT: {String(order.status_pelunasan || 'DP').toUpperCase()}</span>
+          <span>WORK: {String(order.status_pengerjaan || '').toUpperCase()}</span>
+        </div>
+
+        {order.status_pelunasan === 'Lunas' && (
+          <div className="pt-1 flex justify-end pr-1 pointer-events-none select-none">
+            {!paidStampBroken ? (
+              <img
+                src={PAID_STAMP_SRC}
+                alt="PAID"
+                onError={onPaidStampError}
+                className="w-16 h-auto -rotate-12 mix-blend-multiply opacity-90"
+              />
+            ) : (
+              <span className="inline-block border-2 border-[#2B5B7C] text-[#2B5B7C] px-2 py-0.5 text-[9px] font-bold tracking-[0.2em] -rotate-12">
+                PAID
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="ticket-body-wrap">
-        <div className="ticket-body-box space-y-2 text-[11px] text-[#2D2136]">
-          <div className="ticket-meta-extra flex justify-between text-[10px] text-[#5B456B]">
-            <span>
-              <b>Selesai:</b> {order.tanggal_selesai || '-'}
-            </span>
-            <span>
-              <b>Asal:</b> {order.asal_negara || 'Indonesia'}
-            </span>
+      {/* Date / Time / Ref Row */}
+      <div className="py-1.5 pubbles-dotted-b flex items-center justify-between pubbles-mono text-[10px] text-[#1D3B52]">
+        <span>{order.tanggal_pemesanan || todayStr()}</span>
+        <span>{timeLabel}</span>
+        <span>ZS{String(order.id).padStart(4, '0')}</span>
+      </div>
+
+      {/* Barcode & Studio Footer */}
+      <div className="pt-3 pb-1 text-center space-y-2">
+        <div className="flex flex-col items-center">
+          <div className="flex items-stretch justify-center h-9 w-full max-w-[230px]" aria-hidden="true">
+            {bars.map((b, idx) => (
+              <React.Fragment key={idx}>
+                <span
+                  style={{
+                    width: `${b.width * 1.4}px`,
+                    backgroundColor: '#2B5B7C',
+                    display: 'inline-block',
+                  }}
+                />
+                <span
+                  style={{
+                    width: `${b.gap * 1.3}px`,
+                    display: 'inline-block',
+                  }}
+                />
+              </React.Fragment>
+            ))}
           </div>
+          <p className="pubbles-mono text-[9px] tracking-[0.16em] text-[#2B5B7C] mt-1">
+            ZORA STAR CROCHET — {String(order.kode_produk || 'CUSTOM').toUpperCase()}
+          </p>
+        </div>
 
-          {(order.no_wa || order.alamat) && (
-            <div className="ticket-meta-extra ticket-divider pt-1 space-y-0.5 text-[10px]">
-              {order.no_wa && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#5B456B] font-semibold">WA</span>
-                  <span className="ticket-mono font-medium text-right">{order.no_wa}</span>
-                </div>
-              )}
-              {order.alamat && (
-                <div className="flex justify-between gap-2">
-                  <span className="text-[#5B456B] font-semibold shrink-0">Alamat</span>
-                  <span className="font-medium text-right leading-snug">{order.alamat}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="ticket-divider pt-1.5 space-y-0.5">
-            <div className="flex justify-between gap-2 font-bold text-xs text-[#24162E]">
-              <span className="truncate">
-                {order.nama_produk} ({order.jumlah}x)
-              </span>
-              <span className="ticket-mono text-[10px] text-[#4B7E93] shrink-0">
-                {order.kode_produk || 'CUSTOM'}
-              </span>
-            </div>
-            {order.warna && (
-              <p className="ticket-meta-extra text-[10px] text-[#5B456B]">Warna: {order.warna}</p>
-            )}
-            {order.note_custom && (
-              <p className="ticket-meta-extra text-[10px] text-[#5B456B]">Note: {order.note_custom}</p>
-            )}
-          </div>
-
-          <div className="ticket-divider pt-1.5 space-y-1 text-[10px]">
-            <div className="ticket-meta-extra flex justify-between">
-              <span className="text-[#5B456B]">Harga Satuan</span>
-              <span className="ticket-mono font-semibold">{rp(order.harga_satuan)}</span>
-            </div>
-            <div className="ticket-meta-extra flex justify-between">
-              <span className="text-[#5B456B]">Subtotal ({order.jumlah}x)</span>
-              <span className="ticket-mono font-semibold">{rp(subtotal)}</span>
-            </div>
-            {diskon > 0 && (
-              <div className="ticket-meta-extra flex justify-between text-[#9D174D] font-semibold">
-                <span>Potongan</span>
-                <span className="ticket-mono">- {rp(diskon)}</span>
-              </div>
-            )}
-            <div className="flex justify-between font-bold text-xs pt-0.5 border-t border-[#6FA3B8]/50 text-[#24162E]">
-              <span>TOTAL</span>
-              <span className="ticket-mono">{rp(total)}</span>
-            </div>
-            <div className="flex justify-between font-semibold text-[#1E5631]">
-              <span className="truncate">Bayar ({order.payment_method})</span>
-              <span className="ticket-mono shrink-0">{rp(masuk)}</span>
-            </div>
-            <div className="ticket-meta-extra flex justify-between font-semibold text-[#9D174D]">
-              <span>Sisa Tagihan</span>
-              <span className="ticket-mono">{rp(sisa)}</span>
-            </div>
-
-            <div className="pt-1 flex items-center justify-between gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#BCE0EE] text-[#244E61] border border-[#6FA3B8]/60">
-                {order.status_pelunasan}
-              </span>
-              <span className="ticket-meta-extra text-[10px] font-semibold text-[#5B456B]">
-                {order.status_pengerjaan}
-              </span>
-            </div>
-
-            {order.status_pelunasan === 'Lunas' && (
-              <div className="ticket-stamp-wrap pt-1 flex justify-end pr-1 pointer-events-none select-none">
-                {!paidStampBroken ? (
-                  <img
-                    src={PAID_STAMP_SRC}
-                    alt="PAID"
-                    onError={onPaidStampError}
-                    className="w-16 h-auto -rotate-12 mix-blend-multiply opacity-90"
-                  />
-                ) : (
-                  <span className="inline-block border-2 border-[#4B7E93] text-[#244E61] px-2 py-0.5 rounded text-[9px] font-bold tracking-[0.2em] -rotate-12">
-                    PAID
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="ticket-footer-wrap ticket-divider pt-1.5 text-center space-y-0.5">
-            <p className="text-[10px] font-semibold text-[#2D2136] leading-snug">
-              Terima kasih telah mengadopsi karya <b>Zora Star</b>
-            </p>
-          </div>
+        <div className="pubbles-mono text-[9px] text-[#35546B] leading-relaxed">
+          <p className="font-bold text-[#1D3B52]">ZORA STAR STUDIO</p>
+          <p>
+            {order.no_wa ? `${order.no_wa} | ` : ''}
+            Terima kasih telah mengadopsi karya rajut
+          </p>
         </div>
       </div>
     </div>
@@ -270,136 +316,46 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fredoka:wght@600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fredoka:wght@600;700&family=Playfair+Display:wght@700;800&display=swap');
 
-        .ticket-outer {
+        .pubbles-sheet {
+          background-color: #FFFFFF;
+          color: #1D3B52;
+          padding: 18px 18px 16px 18px;
+          border: 1px solid #DCE6EE;
+        }
+        .pubbles-logo {
           font-family: 'Fredoka', sans-serif;
-          background-color: #DCAFE8;
-          background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.38) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.38) 1px, transparent 1px);
-          background-size: 12px 12px;
-          border-radius: 14px;
-          overflow: hidden;
-          border: 2px solid #F7E5A3;
         }
-        .ticket-header-wrap {
-          padding: 10px 10px 4px 10px;
+        .pubbles-serif {
+          font-family: 'Playfair Display', Georgia, serif;
         }
-        .ticket-header-box {
-          background-color: #BCE0EE;
-          border: 2px solid #F7E5A3;
-          outline: 1.5px solid #6FA3B8;
-          border-radius: 10px;
-          padding: 6px 8px 3px 8px;
-        }
-        .ticket-tear-line {
-          position: relative;
-          display: flex;
-          align-items: center;
-          height: 14px;
-          margin: 1px 0;
-        }
-        .ticket-dash {
-          flex: 1;
-          border-top: 2px dashed #F7E5A3;
-          margin: 0 12px;
-        }
-        .ticket-notch {
-          position: absolute;
-          top: 50%;
-          transform: translateY(-50%);
-          width: 14px;
-          height: 14px;
-          border-radius: 999px;
-          background-color: #292524;
-          border: 1.5px solid #F7E5A3;
-        }
-        .ticket-notch-left {
-          left: -7px;
-        }
-        .ticket-notch-right {
-          right: -7px;
-        }
-        .ticket-body-wrap {
-          padding: 4px 10px 10px 10px;
-        }
-        .ticket-body-box {
-          background-color: #F9B7D9;
-          border: 2px solid #F7E5A3;
-          outline: 1.5px solid #6FA3B8;
-          border-radius: 10px;
-          padding: 8px 10px;
-        }
-        .ticket-divider {
-          border-top: 1px dashed rgba(111, 163, 184, 0.7);
-        }
-        .ticket-mono {
+        .pubbles-mono {
           font-family: 'Courier Prime', 'Courier New', monospace;
+        }
+        .pubbles-dotted-b {
+          border-bottom: 1.5px dotted #2B5B7C;
         }
 
         @media print {
           @page {
-            size: 57mm 30mm;
-            margin: 1mm;
+            size: 80mm auto;
+            margin: 4mm;
           }
           body {
             background: #ffffff !important;
-            margin: 0 !important;
           }
           .struk-print-sheet {
-            width: 55mm !important;
-            max-width: 55mm !important;
-            height: 28mm !important;
-            max-height: 28mm !important;
+            width: 72mm !important;
+            max-width: 72mm !important;
             margin: 0 auto !important;
-            overflow: hidden !important;
           }
-          .ticket-outer {
+          .pubbles-sheet {
             box-shadow: none !important;
-            border-radius: 4px !important;
-            border-width: 1px !important;
-            height: 100% !important;
-            display: flex !important;
-            flex-direction: column !important;
-            justify-content: space-between !important;
+            border: none !important;
+            padding: 4px 2px !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
-          }
-          .ticket-header-wrap {
-            padding: 1.5mm 2mm 0.5mm 2mm !important;
-          }
-          .ticket-header-box {
-            padding: 1mm 1.5mm !important;
-            border-width: 1px !important;
-            outline: none !important;
-            border-radius: 3px !important;
-          }
-          .ticket-tear-line {
-            height: 4px !important;
-            margin: 0 !important;
-          }
-          .ticket-notch {
-            display: none !important;
-          }
-          .ticket-body-wrap {
-            padding: 0.5mm 2mm 1.5mm 2mm !important;
-            flex: 1 !important;
-            display: flex !important;
-          }
-          .ticket-body-box {
-            width: 100% !important;
-            padding: 1mm 1.5mm !important;
-            border-width: 1px !important;
-            outline: none !important;
-            border-radius: 3px !important;
-            font-size: 6.5px !important;
-            line-height: 1.15 !important;
-          }
-          .ticket-meta-extra,
-          .ticket-stamp-wrap,
-          .ticket-footer-wrap {
-            display: none !important;
           }
         }
       `}</style>
@@ -908,36 +864,12 @@ function HppTab({ products, packaging, settings, onRefresh }) {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <div>
-              <label className="text-[11px] text-stone-500">Biaya Benang (Rp)</label>
-              <input type="number" value={biayaBenang} onChange={(e) => setBiayaBenang(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" />
-            </div>
-            <div>
-              <label className="text-[11px] text-stone-500">
-                {kategori === 'WEARABLE' ? 'Magnet (Rp)' : 'Gantungan Kunci (Rp)'}
-              </label>
-              <input type="number" value={biayaHardware} onChange={(e) => setBiayaHardware(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" />
-            </div>
-            <div>
-              <label className="text-[11px] text-stone-500">
-                {kategori === 'WEARABLE' ? 'Pouch / Puring (Rp)' : 'Aksesori Tambahan (Rp)'}
-              </label>
-              <input type="number" value={biayaAksesoris} onChange={(e) => setBiayaAksesoris(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" />
-            </div>
-            <div>
-              <label className="text-[11px] text-stone-500">
-                {kategori === 'WEARABLE' ? 'Ring D (Rp)' : 'Jump Ring (Rp)'}
-              </label>
-              <input type="number" value={biayaRing} onChange={(e) => setBiayaRing(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" />
-            </div>
-            <div>
-              <label className="text-[11px] text-stone-500">Bahan Lain-lain (Rp)</label>
-              <input type="number" value={biayaLain} onChange={(e) => setBiayaLain(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" />
-            </div>
-            <div>
-              <label className="text-[11px] text-rose-600 font-semibold">Harga Jual (Rp)</label>
-              <input type="number" required value={hargaJual} onChange={(e) => setHargaJual(e.target.value)} className="w-full border border-rose-300 rounded-xl p-2 text-xs mt-0.5" />
-            </div>
+            <div><label className="text-[11px] text-stone-500">Biaya Benang (Rp)</label><input type="number" value={biayaBenang} onChange={(e) => setBiayaBenang(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
+            <div><label className="text-[11px] text-stone-500">{kategori === 'WEARABLE' ? 'Magnet (Rp)' : 'Gantungan Kunci (Rp)'}</label><input type="number" value={biayaHardware} onChange={(e) => setBiayaHardware(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
+            <div><label className="text-[11px] text-stone-500">{kategori === 'WEARABLE' ? 'Pouch / Puring (Rp)' : 'Aksesori Tambahan (Rp)'}</label><input type="number" value={biayaAksesoris} onChange={(e) => setBiayaAksesoris(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
+            <div><label className="text-[11px] text-stone-500">{kategori === 'WEARABLE' ? 'Ring D (Rp)' : 'Jump Ring (Rp)'}</label><input type="number" value={biayaRing} onChange={(e) => setBiayaRing(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
+            <div><label className="text-[11px] text-stone-500">Bahan Lain-lain (Rp)</label><input type="number" value={biayaLain} onChange={(e) => setBiayaLain(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
+            <div><label className="text-[11px] text-rose-600 font-semibold">Harga Jual (Rp)</label><input type="number" required value={hargaJual} onChange={(e) => setHargaJual(e.target.value)} className="w-full border border-rose-300 rounded-xl p-2 text-xs mt-0.5" /></div>
           </div>
 
           <div className="bg-stone-900 text-white p-3.5 rounded-xl flex justify-between items-center text-xs">
@@ -947,9 +879,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
             </div>
             <div className="flex gap-2">
               {editingId && (
-                <button type="button" onClick={() => { setShowForm(false); resetForm(); }} className="bg-stone-700 px-3 py-2 rounded-xl font-bold">
-                  Batal
-                </button>
+                <button type="button" onClick={() => { setShowForm(false); resetForm(); }} className="bg-stone-700 px-3 py-2 rounded-xl font-bold">Batal</button>
               )}
               <button type="submit" disabled={saving} className="bg-rose-500 px-5 py-2 rounded-xl font-bold disabled:opacity-50">
                 {saving ? 'Menyimpan...' : editingId ? 'Update' : 'Simpan'}
@@ -1420,8 +1350,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="struk-print-sheet w-full max-w-[360px] space-y-2.5">
-            <TicketReceipt
+          <div className="struk-print-sheet w-full max-w-[380px] space-y-2.5">
+            <PubblesReceipt
               order={selectedOrderDetail}
               paidStampBroken={paidStampBroken}
               onPaidStampError={() => setPaidStampBroken(true)}
@@ -1453,7 +1383,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               </div>
 
               <div className="flex gap-1.5">
-                <button type="button" onClick={() => window.print()} className="flex-1 bg-rose-500 text-white font-bold py-2 rounded-xl">🖨️ Cetak (57×30mm)</button>
+                <button type="button" onClick={() => window.print()} className="flex-1 bg-rose-500 text-white font-bold py-2 rounded-xl">🖨️ Cetak</button>
                 <button type="button" onClick={() => handleStartEditOrder(selectedOrderDetail)} className="bg-stone-100 text-stone-700 font-bold px-3 py-2 rounded-xl">✏️</button>
                 <button type="button" onClick={() => setSelectedOrderDetail(null)} className="bg-stone-800 text-white font-bold px-3 py-2 rounded-xl">Tutup</button>
               </div>
