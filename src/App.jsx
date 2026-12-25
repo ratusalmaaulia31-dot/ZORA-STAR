@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 const SUPABASE_URL = 'https://orjqrywkjtwjofnmfsnx.supabase.co';
 const SUPABASE_KEY = (
@@ -36,206 +36,199 @@ const rp = (num) =>
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
-function buildBarcodeBars(seedStr) {
-  const bars = [];
-  const str = String(seedStr || 'ZORASTAR');
-  for (let i = 0; i < 42; i++) {
-    const code = str.charCodeAt(i % str.length) + i * 7;
-    const width = (code % 3) + 1;
-    const gap = (code % 2) + 1;
-    bars.push({ width, gap });
-  }
-  return bars;
+async function loadHtml2Canvas() {
+  if (window.html2canvas) return window.html2canvas;
+  await new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-html2canvas="true"]');
+    if (existing) {
+      existing.addEventListener('load', resolve, { once: true });
+      existing.addEventListener('error', reject, { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.async = true;
+    script.dataset.html2canvas = 'true';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Gagal memuat html2canvas'));
+    document.head.appendChild(script);
+  });
+  return window.html2canvas;
 }
 
-function PubblesReceipt({ order, paidStampBroken, onPaidStampError }) {
+function ZoraReceipt80mm({ order, receiptRef, paidStampBroken, onPaidStampError }) {
   const qty = Number(order.jumlah || 1);
-  const unitPrice = Number(order.harga_satuan || 0);
-  const subtotal = unitPrice * qty;
-  const diskon = Number(order.potongan || 0);
-  const total = Math.max(0, subtotal - diskon);
-  const masuk = Number(order.uang_masuk || 0);
-  const sisa = Math.max(0, total - masuk);
-  const hasDiscount = diskon > 0;
-  const discountedUnit = qty > 0 ? total / qty : total;
-
-  const bars = useMemo(
-    () => buildBarcodeBars(`${order.id}-${order.kode_produk || 'ZS'}-${order.nama_pembeli || ''}`),
-    [order.id, order.kode_produk, order.nama_pembeli]
-  );
-
-  const timeLabel = useMemo(() => {
-    const now = new Date();
-    return now.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  }, []);
+  const subtotal = Number(order.harga_satuan || 0) * qty;
+  const diskon = Math.max(0, Number(order.potongan || 0));
+  const ongkir = Math.max(0, Number(order.ongkir || 0));
+  const total = Math.max(0, subtotal - diskon + ongkir);
+  const dibayar = Math.max(0, Number(order.uang_masuk || 0));
+  const sisa = Math.max(0, total - dibayar);
+  const isPaid = sisa <= 0 && total > 0;
+  const receiptNo = order.no_struk || `ZS-${String(order.id || 0).padStart(6, '0')}`;
 
   return (
-    <div className="pubbles-sheet shadow-2xl">
-      {/* Header Brand */}
-      <div className="text-center pt-1 pb-3">
-        <h2 className="pubbles-logo text-4xl font-bold tracking-tight text-[#2B5B7C]">
-          Zora Star
+    <article
+      ref={receiptRef}
+      id="zora-receipt-80mm"
+      className="bg-white text-[#1F4E85] select-none"
+      style={{
+        width: '302px',
+        minWidth: '302px',
+        maxWidth: '302px',
+        padding: '16px 14px',
+        boxShadow: 'none',
+        border: 'none',
+        borderRadius: 0,
+        transform: 'none',
+      }}
+    >
+      {/* 1. ZORA STAR */}
+      <header className="text-center pb-2 border-b border-dotted border-[#1F4E85]">
+        <h2 className="font-brand text-[26px] leading-none tracking-tight text-[#1F4E85]">
+          ZORA STAR
         </h2>
-        <p className="pubbles-mono text-[10px] tracking-[0.18em] text-[#2B5B7C]/80 mt-0.5">
-          {order.nama_pembeli} • {order.asal_negara || 'Indonesia'}
-        </p>
-      </div>
+      </header>
 
-      {/* Column Headers */}
-      <div className="pubbles-mono grid grid-cols-12 items-end text-[10px] tracking-wider text-[#2B5B7C] pb-1.5 pubbles-dotted-b">
-        <span className="col-span-6 font-semibold">PURCHASED ITEMS</span>
-        <span className="col-span-3 text-center font-semibold">AMOUNT</span>
-        <span className="col-span-3 text-right font-semibold">PRICE</span>
-      </div>
-
-      {/* Item Row */}
-      <div className="py-2.5 pubbles-dotted-b space-y-1">
-        <div className="flex items-baseline gap-2">
-          <span className="pubbles-mono text-[10px] text-[#2B5B7C]/80">01</span>
-          <h3 className="pubbles-serif text-lg font-bold text-[#1D3B52] leading-tight">
-            {order.nama_produk}
-          </h3>
+      {/* 2. Tanggal pesan dan tanggal selesai */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[10.5px] leading-relaxed">
+        <div className="flex justify-between gap-2">
+          <span>TGL PESAN</span>
+          <span>{order.tanggal_pemesanan || '-'}</span>
         </div>
-
-        <div className="grid grid-cols-12 items-end gap-1 pt-0.5">
-          <div className="col-span-6 pubbles-mono text-[10px] text-[#35546B] leading-snug space-y-0.5">
-            <p className="font-semibold text-[#1D3B52]">
-              Code: {order.kode_produk || 'CUSTOM'}
-            </p>
-            {order.warna && <p>Shade: {order.warna}</p>}
-            {order.note_custom && <p>Note: {order.note_custom}</p>}
-            {order.alamat && <p className="truncate">Ship: {order.alamat}</p>}
-          </div>
-
-          <div className="col-span-3 text-center pubbles-mono text-[10px] text-[#1D3B52]">
-            Amount: {qty}
-          </div>
-
-          <div className="col-span-3 text-right leading-tight">
-            {hasDiscount && (
-              <div className="pubbles-mono text-[10px] line-through text-[#6A8294]">
-                {rp(subtotal)}
-              </div>
-            )}
-            <div className="pubbles-serif text-sm font-bold text-[#1D3B52]">
-              {rp(hasDiscount ? total : subtotal)}
-            </div>
-            {hasDiscount && (
-              <div className="pubbles-mono text-[9px] text-[#4C6E85]">
-                ({rp(discountedUnit)}/ea)
-              </div>
-            )}
-          </div>
+        <div className="flex justify-between gap-2">
+          <span>TGL SELESAI</span>
+          <span>{order.tanggal_selesai || '-'}</span>
         </div>
-      </div>
+      </section>
 
-      {/* Summary Block */}
-      <div className="py-2.5 pubbles-dotted-b space-y-1 pubbles-mono text-[10px] text-[#1D3B52]">
-        <div className="flex justify-between">
-          <span className="tracking-wide">ORIGINAL SUBTOTAL:</span>
-          <span className={hasDiscount ? 'line-through text-[#6A8294]' : 'font-semibold'}>
-            {rp(subtotal)}
-          </span>
+      {/* 3. Pembeli, negara, nomor WA, alamat */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-sans text-[10.5px] leading-snug space-y-0.5">
+        <div className="flex justify-between gap-2">
+          <span className="font-mono text-[10px] shrink-0">PEMBELI</span>
+          <span className="text-right font-medium break-words">{order.nama_pembeli || '-'}</span>
         </div>
-
-        {hasDiscount && (
-          <>
-            <div className="flex justify-between text-[#2B5B7C]">
-              <span className="tracking-wide">ZORA FRIEND DISCOUNT:</span>
-              <span>-{rp(diskon)}</span>
-            </div>
-            <div className="flex justify-between font-semibold">
-              <span className="tracking-wide">SUBTOTAL AFTER DISCOUNT:</span>
-              <span>{rp(total)}</span>
-            </div>
-          </>
+        <div className="flex justify-between gap-2">
+          <span className="font-mono text-[10px] shrink-0">NEGARA</span>
+          <span className="text-right">{order.asal_negara || 'Indonesia'}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="font-mono text-[10px] shrink-0">NO. WA</span>
+          <span className="text-right font-mono">{order.no_wa || '-'}</span>
+        </div>
+        {order.alamat && (
+          <div className="pt-0.5">
+            <span className="font-mono text-[10px] block">ALAMAT</span>
+            <p className="text-[10px] leading-snug break-words">{order.alamat}</p>
+          </div>
         )}
+      </section>
 
-        <div className="flex justify-between items-baseline pt-1.5 text-xs font-bold text-[#1D3B52]">
-          <span className="tracking-wider">TOTAL AMOUNT:</span>
-          <span className="text-sm">{rp(total)} IDR</span>
+      {/* 4. Tabel produk: PRODUK, JUMLAH, HARGA */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85]">
+        <div className="grid grid-cols-12 items-end font-mono text-[10px] font-bold pb-1 border-b border-dotted border-[#1F4E85]">
+          <span className="col-span-6">PRODUK</span>
+          <span className="col-span-2 text-center">JUMLAH</span>
+          <span className="col-span-4 text-right">HARGA</span>
         </div>
 
-        <div className="flex justify-between pt-0.5 text-[#1E5631] font-semibold">
-          <span>PAID ({order.payment_method}):</span>
-          <span>{rp(masuk)}</span>
-        </div>
+        <div className="py-2 space-y-1">
+          <div className="grid grid-cols-12 items-baseline gap-1">
+            <div className="col-span-6 flex items-baseline gap-1.5 min-w-0">
+              <span className="font-mono text-[10px] shrink-0">01</span>
+              <span className="font-serif text-[13.5px] leading-tight break-words">
+                {order.nama_produk}
+              </span>
+            </div>
+            <div className="col-span-2 text-center font-mono text-[10.5px]">{qty}</div>
+            <div className="col-span-4 text-right font-mono text-[10.5px] font-medium">
+              {rp(subtotal)}
+            </div>
+          </div>
 
-        <div className="flex justify-between text-[#9D174D] font-semibold">
-          <span>BALANCE DUE:</span>
+          <div className="pl-5 font-sans text-[10px] leading-snug space-y-0.5">
+            <p>
+              <span className="font-mono">Kode:</span> {order.kode_produk || 'CUSTOM'}
+            </p>
+            {order.warna && (
+              <p>
+                <span className="font-mono">Warna:</span> {order.warna}
+              </p>
+            )}
+            {order.note_custom && (
+              <p>
+                <span className="font-mono">Catatan:</span> {order.note_custom}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Subtotal, diskon, ongkir, total tagihan, dibayar, sisa tagihan */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[10.5px] space-y-1">
+        <div className="flex justify-between gap-2">
+          <span>SUBTOTAL</span>
+          <span>{rp(subtotal)}</span>
+        </div>
+        {diskon > 0 && (
+          <div className="flex justify-between gap-2">
+            <span>DISKON</span>
+            <span>-{rp(diskon)}</span>
+          </div>
+        )}
+        {ongkir > 0 && (
+          <div className="flex justify-between gap-2">
+            <span>ONGKIR</span>
+            <span>{rp(ongkir)}</span>
+          </div>
+        )}
+        <div className="flex justify-between gap-2 pt-1 border-t border-dotted border-[#1F4E85] text-[11.5px] font-bold">
+          <span>TOTAL TAGIHAN</span>
+          <span>{rp(total)}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="truncate">DIBAYAR ({order.payment_method || 'Transfer'})</span>
+          <span className="shrink-0">{rp(dibayar)}</span>
+        </div>
+        <div className="flex justify-between gap-2 font-semibold">
+          <span>SISA TAGIHAN</span>
           <span>{rp(sisa)}</span>
         </div>
+      </section>
 
-        <div className="flex justify-between pt-1 text-[9px] text-[#4C6E85]">
-          <span>PAYMENT: {String(order.status_pelunasan || 'DP').toUpperCase()}</span>
-          <span>WORK: {String(order.status_pengerjaan || '').toUpperCase()}</span>
+      {/* 6. Status pembayaran dan pengerjaan */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[10.5px] space-y-0.5">
+        <div className="flex justify-between gap-2">
+          <span>PEMBAYARAN</span>
+          <span className="font-bold">{isPaid ? 'Lunas' : 'Belum Lunas'}</span>
         </div>
-
-        {order.status_pelunasan === 'Lunas' && (
-          <div className="pt-1 flex justify-end pr-1 pointer-events-none select-none">
-            {!paidStampBroken ? (
-              <img
-                src={PAID_STAMP_SRC}
-                alt="PAID"
-                onError={onPaidStampError}
-                className="w-16 h-auto -rotate-12 mix-blend-multiply opacity-90"
-              />
-            ) : (
-              <span className="inline-block border-2 border-[#2B5B7C] text-[#2B5B7C] px-2 py-0.5 text-[9px] font-bold tracking-[0.2em] -rotate-12">
-                PAID
-              </span>
-            )}
+        <div className="flex justify-between gap-2">
+          <span>PENGERJAAN</span>
+          <span>{order.status_pengerjaan || '-'}</span>
+        </div>
+        {isPaid && !paidStampBroken && (
+          <div className="pt-1 flex justify-end pointer-events-none select-none">
+            <img
+              src={PAID_STAMP_SRC}
+              alt="PAID"
+              onError={onPaidStampError}
+              className="w-14 h-auto opacity-85"
+            />
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Date / Time / Ref Row */}
-      <div className="py-1.5 pubbles-dotted-b flex items-center justify-between pubbles-mono text-[10px] text-[#1D3B52]">
-        <span>{order.tanggal_pemesanan || todayStr()}</span>
-        <span>{timeLabel}</span>
-        <span>ZS{String(order.id).padStart(4, '0')}</span>
-      </div>
+      {/* 7. Nomor struk */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[10.5px] flex justify-between gap-2">
+        <span>NO. STRUK</span>
+        <span className="font-bold">{receiptNo}</span>
+      </section>
 
-      {/* Barcode & Studio Footer */}
-      <div className="pt-3 pb-1 text-center space-y-2">
-        <div className="flex flex-col items-center">
-          <div className="flex items-stretch justify-center h-9 w-full max-w-[230px]" aria-hidden="true">
-            {bars.map((b, idx) => (
-              <React.Fragment key={idx}>
-                <span
-                  style={{
-                    width: `${b.width * 1.4}px`,
-                    backgroundColor: '#2B5B7C',
-                    display: 'inline-block',
-                  }}
-                />
-                <span
-                  style={{
-                    width: `${b.gap * 1.3}px`,
-                    display: 'inline-block',
-                  }}
-                />
-              </React.Fragment>
-            ))}
-          </div>
-          <p className="pubbles-mono text-[9px] tracking-[0.16em] text-[#2B5B7C] mt-1">
-            ZORA STAR CROCHET — {String(order.kode_produk || 'CUSTOM').toUpperCase()}
-          </p>
-        </div>
-
-        <div className="pubbles-mono text-[9px] text-[#35546B] leading-relaxed">
-          <p className="font-bold text-[#1D3B52]">ZORA STAR STUDIO</p>
-          <p>
-            {order.no_wa ? `${order.no_wa} | ` : ''}
-            Terima kasih telah mengadopsi karya rajut
-          </p>
-        </div>
-      </div>
-    </div>
+      {/* 8. Ucapan terima kasih di tengah bawah */}
+      <footer className="pt-3 text-center font-sans text-[10.5px] leading-snug">
+        Terima kasih telah mendukung karya rajut zoraa.star
+      </footer>
+    </article>
   );
 }
 
@@ -316,46 +309,45 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fredoka:wght@600;700&family=Playfair+Display:wght@700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;700&family=Young+Serif&display=swap');
 
-        .pubbles-sheet {
-          background-color: #FFFFFF;
-          color: #1D3B52;
-          padding: 18px 18px 16px 18px;
-          border: 1px solid #DCE6EE;
-        }
-        .pubbles-logo {
-          font-family: 'Fredoka', sans-serif;
-        }
-        .pubbles-serif {
-          font-family: 'Playfair Display', Georgia, serif;
-        }
-        .pubbles-mono {
-          font-family: 'Courier Prime', 'Courier New', monospace;
-        }
-        .pubbles-dotted-b {
-          border-bottom: 1.5px dotted #2B5B7C;
-        }
+        .font-brand { font-family: 'Grandstander', cursive, sans-serif; }
+        .font-serif { font-family: 'Young Serif', Georgia, serif; }
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .font-mono { font-family: 'Roboto Mono', monospace; }
 
         @media print {
           @page {
             size: 80mm auto;
-            margin: 4mm;
+            margin: 0;
           }
-          body {
-            background: #ffffff !important;
+          html, body {
+            width: 80mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #FFFFFF !important;
           }
-          .struk-print-sheet {
-            width: 72mm !important;
-            max-width: 72mm !important;
-            margin: 0 auto !important;
+          body * {
+            visibility: hidden !important;
           }
-          .pubbles-sheet {
+          #zora-receipt-80mm,
+          #zora-receipt-80mm * {
+            visibility: visible !important;
+          }
+          #zora-receipt-80mm {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 80mm !important;
+            min-width: 80mm !important;
+            max-width: 80mm !important;
+            padding: 4mm 3mm !important;
+            margin: 0 !important;
+            background: #FFFFFF !important;
+            color: #1F4E85 !important;
             box-shadow: none !important;
             border: none !important;
-            padding: 4px 2px !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
+            transform: none !important;
           }
         }
       `}</style>
@@ -521,9 +513,11 @@ function DashboardTab({ orders, summary, settings, onRefresh }) {
       </div>
 
       <section>
-        <h2 className="font-bold text-sm md:text-base text-stone-700 mb-3">
-          🧶 Antrian Rajutan ({antrian.length})
-        </h2>
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="font-bold text-sm md:text-base text-stone-700">
+            🧶 Antrian Rajutan ({antrian.length})
+          </h2>
+        </div>
         {antrian.length === 0 ? (
           <p className="text-xs text-stone-400 bg-white p-6 rounded-2xl border border-stone-100 text-center">
             Semua pesanan sudah selesai dirajut!
@@ -878,12 +872,8 @@ function HppTab({ products, packaging, settings, onRefresh }) {
               <p className="text-emerald-400 mt-0.5">Estimasi Margin: <b>{rp(Number(hargaJual || 0) - calcTotalHpp)}</b></p>
             </div>
             <div className="flex gap-2">
-              {editingId && (
-                <button type="button" onClick={() => { setShowForm(false); resetForm(); }} className="bg-stone-700 px-3 py-2 rounded-xl font-bold">Batal</button>
-              )}
-              <button type="submit" disabled={saving} className="bg-rose-500 px-5 py-2 rounded-xl font-bold disabled:opacity-50">
-                {saving ? 'Menyimpan...' : editingId ? 'Update' : 'Simpan'}
-              </button>
+              {editingId && <button type="button" onClick={() => { setShowForm(false); resetForm(); }} className="bg-stone-700 px-3 py-2 rounded-xl font-bold">Batal</button>}
+              <button type="submit" disabled={saving} className="bg-rose-500 px-5 py-2 rounded-xl font-bold disabled:opacity-50">{saving ? 'Menyimpan...' : editingId ? 'Update' : 'Simpan'}</button>
             </div>
           </div>
         </form>
@@ -891,13 +881,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {filtered.map((p) => {
-          const totalHpp =
-            Number(p.biaya_kemasan) +
-            Number(p.biaya_benang) +
-            Number(p.biaya_hardware) +
-            Number(p.biaya_aksesoris) +
-            Number(p.biaya_ring) +
-            Number(p.biaya_lain);
+          const totalHpp = Number(p.biaya_kemasan) + Number(p.biaya_benang) + Number(p.biaya_hardware) + Number(p.biaya_aksesoris) + Number(p.biaya_ring) + Number(p.biaya_lain);
           const margin = Number(p.harga_jual) - totalHpp;
           const marginPct = p.harga_jual > 0 ? ((margin / p.harga_jual) * 100).toFixed(1) : '0.0';
           const gaji = margin > 0 ? margin * (settings.gaji_diri_persen / 100) : 0;
@@ -942,8 +926,10 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [editingExpId, setEditingExpId] = useState(null);
   const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
   const [paidStampBroken, setPaidStampBroken] = useState(false);
+  const [downloadingPng, setDownloadingPng] = useState(false);
   const [savingOrder, setSavingOrder] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
+  const receiptRef = useRef(null);
 
   const [isCustom, setIsCustom] = useState(false);
   const [selectedCode, setSelectedCode] = useState('');
@@ -959,6 +945,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
   const [noteCustom, setNoteCustom] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Transfer BCA');
   const [potongan, setPotongan] = useState(0);
+  const [ongkir, setOngkir] = useState(0);
   const [ongkosBantu, setOngkosBantu] = useState(0);
   const [uangMasuk, setUangMasuk] = useState(0);
   const [statusPelunasan, setStatusPelunasan] = useState('DP');
@@ -988,6 +975,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setNoteCustom('');
     setPaymentMethod('Transfer BCA');
     setPotongan(0);
+    setOngkir(0);
     setOngkosBantu(0);
     setUangMasuk(0);
     setStatusPelunasan('DP');
@@ -1009,13 +997,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setSelectedCode(code);
     const found = products.find((p) => p.kode_produk === code);
     if (found) {
-      const hpp =
-        Number(found.biaya_kemasan) +
-        Number(found.biaya_benang) +
-        Number(found.biaya_hardware) +
-        Number(found.biaya_aksesoris) +
-        Number(found.biaya_ring) +
-        Number(found.biaya_lain);
+      const hpp = Number(found.biaya_kemasan) + Number(found.biaya_benang) + Number(found.biaya_hardware) + Number(found.biaya_aksesoris) + Number(found.biaya_ring) + Number(found.biaya_lain);
       setNamaProduk(found.nama_produk);
       setHppSatuan(hpp);
       setHargaSatuan(Number(found.harga_jual));
@@ -1038,6 +1020,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     setNoteCustom(o.note_custom || '');
     setPaymentMethod(o.payment_method || 'Transfer BCA');
     setPotongan(Number(o.potongan || 0));
+    setOngkir(Number(o.ongkir || 0));
     setOngkosBantu(Number(o.ongkos_jasa_bantu || 0));
     setUangMasuk(Number(o.uang_masuk || 0));
     setStatusPelunasan(o.status_pelunasan || 'DP');
@@ -1054,8 +1037,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     e.preventDefault();
     setSavingOrder(true);
     try {
-      const finalTanggalSelesai =
-        statusPengerjaan === 'Selesai' ? tanggalSelesai || todayStr() : tanggalSelesai || null;
+      const finalTanggalSelesai = statusPengerjaan === 'Selesai' ? tanggalSelesai || todayStr() : tanggalSelesai || null;
+      const totalTagihan = Math.max(0, Number(hargaSatuan || 0) * Number(jumlah || 1) - Number(potongan || 0) + Number(ongkir || 0));
+      const autoLunas = Number(uangMasuk || 0) >= totalTagihan && totalTagihan > 0 ? 'Lunas' : statusPelunasan;
 
       const payload = {
         nama_pembeli: namaPembeli,
@@ -1074,7 +1058,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         potongan: Number(potongan || 0),
         ongkos_jasa_bantu: Number(ongkosBantu || 0),
         uang_masuk: Number(uangMasuk || 0),
-        status_pelunasan: statusPelunasan,
+        status_pelunasan: autoLunas,
         status_pengerjaan: statusPengerjaan,
         tanggal_pemesanan: tanggalPemesanan || todayStr(),
         tanggal_selesai: finalTanggalSelesai,
@@ -1122,6 +1106,32 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     }
   };
 
+  const handleDownloadPng = async () => {
+    if (!receiptRef.current || !selectedOrderDetail) return;
+    setDownloadingPng(true);
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const html2canvas = await loadHtml2Canvas();
+      const canvas = await html2canvas(receiptRef.current, {
+        scale: 4,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+        logging: false,
+      });
+      const url = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `struk-zora-star-${selectedOrderDetail.id}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (err) {
+      alert('Gagal mengunduh PNG:\n' + (err.message || err));
+    } finally {
+      setDownloadingPng(false);
+    }
+  };
+
   const handleStartEditExpense = (ex) => {
     setEditingExpId(ex.id);
     setExpTipe(ex.tipe || 'BAHAN_BAKU');
@@ -1136,18 +1146,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
     e.preventDefault();
     setSavingExp(true);
     try {
-      const payload = {
-        tipe: expTipe,
-        nama_item: expNama,
-        detail_warna_kode: expWarna,
-        jumlah_satuan: Number(expQty || 1),
-        nominal: Number(expNominal || 0),
-      };
-      if (editingExpId) {
-        await sbFetch(`expenses?id=eq.${editingExpId}`, { method: 'PATCH', body: JSON.stringify(payload) });
-      } else {
-        await sbFetch('expenses', { method: 'POST', body: JSON.stringify(payload) });
-      }
+      const payload = { tipe: expTipe, nama_item: expNama, detail_warna_kode: expWarna, jumlah_satuan: Number(expQty || 1), nominal: Number(expNominal || 0) };
+      if (editingExpId) await sbFetch(`expenses?id=eq.${editingExpId}`, { method: 'PATCH', body: JSON.stringify(payload) });
+      else await sbFetch('expenses', { method: 'POST', body: JSON.stringify(payload) });
       resetExpForm();
       onRefresh();
     } catch (err) {
@@ -1186,10 +1187,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       {subTab === 'order' ? (
         <div className="space-y-3.5 print:hidden">
           <button
-            onClick={() => {
-              if (showOrderForm) { setShowOrderForm(false); resetOrderForm(); }
-              else { resetOrderForm(); setShowOrderForm(true); }
-            }}
+            onClick={() => { if (showOrderForm) { setShowOrderForm(false); resetOrderForm(); } else { resetOrderForm(); setShowOrderForm(true); } }}
             className="w-full bg-rose-500 text-white text-xs md:text-sm font-bold py-3 rounded-xl shadow-sm"
           >
             {showOrderForm ? 'Tutup Form Orderan' : '+ Catat Orderan Baru'}
@@ -1210,15 +1208,13 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   <label className="text-stone-500">Pilih Produk Katalog *</label>
                   <select required value={selectedCode} onChange={(e) => handleSelectProduct(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5">
                     <option value="">-- Pilih Kode Produk --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.kode_produk}>{p.kode_produk} — {p.nama_produk}</option>
-                    ))}
+                    {products.map((p) => <option key={p.id} value={p.kode_produk}>{p.kode_produk} — {p.nama_produk}</option>)}
                   </select>
                 </div>
               ) : (
                 <div>
                   <label className="text-stone-500">Nama Produk Custom *</label>
-                  <input required value={namaProduk} onChange={(e) => setNamaProduk(e.target.value)} placeholder="Contoh: Tas Custom Bunga" className="w-full border rounded-xl p-2 mt-0.5" />
+                  <input required value={namaProduk} onChange={(e) => setNamaProduk(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" />
                 </div>
               )}
 
@@ -1239,15 +1235,9 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 <div><label className="text-stone-500">Harga Jual</label><input type="number" value={hargaSatuan} onChange={(e) => setHargaSatuan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
                 <div><label className="text-stone-500">Jumlah</label><input type="number" min="1" value={jumlah} onChange={(e) => setJumlah(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
                 <div><label className="text-stone-500">Potongan / Diskon</label><input type="number" value={potongan} onChange={(e) => setPotongan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
+                <div><label className="text-stone-500">Ongkir (Struk)</label><input type="number" value={ongkir} onChange={(e) => setOngkir(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
                 <div><label className="text-stone-500">Ongkos Jasa Bantu</label><input type="number" value={ongkosBantu} onChange={(e) => setOngkosBantu(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
                 <div><label className="text-stone-500">Uang Masuk / DP</label><input type="number" value={uangMasuk} onChange={(e) => setUangMasuk(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div>
-                  <label className="text-stone-500">Status Bayar</label>
-                  <select value={statusPelunasan} onChange={(e) => setStatusPelunasan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5">
-                    <option value="DP">DP</option>
-                    <option value="Lunas">Lunas</option>
-                  </select>
-                </div>
                 <div><label className="text-stone-500">Metode Pembayaran</label><input value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
               </div>
 
@@ -1265,12 +1255,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
               </div>
 
               <div className="flex gap-2 pt-1">
-                {editingOrderId && (
-                  <button type="button" onClick={() => { setShowOrderForm(false); resetOrderForm(); }} className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl">Batal</button>
-                )}
-                <button type="submit" disabled={savingOrder} className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl disabled:opacity-50">
-                  {savingOrder ? 'Menyimpan...' : editingOrderId ? 'Update Orderan' : 'Simpan Orderan'}
-                </button>
+                {editingOrderId && <button type="button" onClick={() => { setShowOrderForm(false); resetOrderForm(); }} className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl">Batal</button>}
+                <button type="submit" disabled={savingOrder} className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl disabled:opacity-50">{savingOrder ? 'Menyimpan...' : editingOrderId ? 'Update Orderan' : 'Simpan Orderan'}</button>
               </div>
             </form>
           )}
@@ -1283,12 +1269,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <p className="font-bold text-sm text-stone-800">{o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)</p>
-                      <p className="text-stone-500 mt-0.5">
-                        {o.tanggal_pemesanan || '-'} • {o.payment_method} • {o.status_pelunasan} •{' '}
-                        <span className={`font-semibold ${o.status_pengerjaan === 'Selesai' ? 'text-emerald-600' : o.status_pengerjaan === 'Proses Pengerjaan' ? 'text-amber-600' : 'text-rose-600'}`}>
-                          {o.status_pengerjaan}
-                        </span>
-                      </p>
+                      <p className="text-stone-500 mt-0.5">{o.tanggal_pemesanan || '-'} • {o.payment_method} • {o.status_pelunasan} • <span className="font-semibold text-stone-700">{o.status_pengerjaan}</span></p>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-sm text-rose-600">{rp(total)}</p>
@@ -1296,7 +1277,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     </div>
                   </div>
                   <div className="flex justify-end gap-1.5 mt-3 pt-2.5 border-t border-stone-100">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); openOrderDetail(o); }} className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg font-medium">👁️ Detail & Struk</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); openOrderDetail(o); }} className="text-[11px] text-[#1F4E85] bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg font-medium">👁️ Struk 80mm</button>
                     <button type="button" onClick={(e) => { e.stopPropagation(); handleStartEditOrder(o); }} className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium">✏️ Edit</button>
                     <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteOrder(o.id, `${o.nama_pembeli} (${o.nama_produk})`); }} className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium">🗑️ Hapus</button>
                   </div>
@@ -1322,9 +1303,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
             </div>
             <div className="flex gap-2">
               {editingExpId && <button type="button" onClick={resetExpForm} className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl">Batal</button>}
-              <button type="submit" disabled={savingExp} className="flex-1 bg-stone-800 text-white font-bold py-2.5 rounded-xl disabled:opacity-50">
-                {savingExp ? 'Menyimpan...' : editingExpId ? 'Update Pengeluaran' : 'Simpan Pengeluaran'}
-              </button>
+              <button type="submit" disabled={savingExp} className="flex-1 bg-stone-800 text-white font-bold py-2.5 rounded-xl disabled:opacity-50">{savingExp ? 'Menyimpan...' : editingExpId ? 'Update Pengeluaran' : 'Simpan Pengeluaran'}</button>
             </div>
           </form>
 
@@ -1349,43 +1328,60 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
       )}
 
       {selectedOrderDetail && (
-        <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="struk-print-sheet w-full max-w-[380px] space-y-2.5">
-            <PubblesReceipt
+        <div className="fixed inset-0 bg-black/50 z-50 flex flex-col items-center justify-start p-4 overflow-y-auto print:static print:bg-white print:p-0">
+          <div className="flex flex-col items-center gap-3 w-full max-w-[340px]">
+            <ZoraReceipt80mm
               order={selectedOrderDetail}
+              receiptRef={receiptRef}
               paidStampBroken={paidStampBroken}
               onPaidStampError={() => setPaidStampBroken(true)}
             />
 
-            <div className="bg-white rounded-2xl p-3 shadow-xl space-y-2 text-xs print:hidden">
-              <div>
-                <p className="text-[10px] font-semibold text-stone-500 mb-1">Ubah Status Pengerjaan:</p>
-                <div className="grid grid-cols-3 gap-1 text-[10px]">
-                  {[
-                    { val: 'Belum Dikerjakan', label: 'Belum' },
-                    { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
-                    { val: 'Selesai', label: 'Selesai' },
-                  ].map((st) => (
-                    <button
-                      key={st.val}
-                      type="button"
-                      onClick={() => handleQuickStatus(selectedOrderDetail.id, st.val)}
-                      className={`py-1.5 rounded-lg font-semibold border transition ${
-                        selectedOrderDetail.status_pengerjaan === st.val
-                          ? 'bg-rose-500 text-white border-rose-500'
-                          : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
+            <div className="w-full bg-white border border-stone-200 p-3 space-y-2 text-xs print:hidden">
+              <div className="grid grid-cols-3 gap-1 text-[10px]">
+                {[
+                  { val: 'Belum Dikerjakan', label: 'Belum' },
+                  { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
+                  { val: 'Selesai', label: 'Selesai' },
+                ].map((st) => (
+                  <button
+                    key={st.val}
+                    type="button"
+                    onClick={() => handleQuickStatus(selectedOrderDetail.id, st.val)}
+                    className={`py-1.5 font-mono font-semibold border ${
+                      selectedOrderDetail.status_pengerjaan === st.val
+                        ? 'bg-[#1F4E85] text-white border-[#1F4E85]'
+                        : 'bg-white text-[#1F4E85] border-[#1F4E85]/40'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
               </div>
 
               <div className="flex gap-1.5">
-                <button type="button" onClick={() => window.print()} className="flex-1 bg-rose-500 text-white font-bold py-2 rounded-xl">🖨️ Cetak</button>
-                <button type="button" onClick={() => handleStartEditOrder(selectedOrderDetail)} className="bg-stone-100 text-stone-700 font-bold px-3 py-2 rounded-xl">✏️</button>
-                <button type="button" onClick={() => setSelectedOrderDetail(null)} className="bg-stone-800 text-white font-bold px-3 py-2 rounded-xl">Tutup</button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPng}
+                  disabled={downloadingPng}
+                  className="flex-1 bg-[#1F4E85] text-white font-mono font-bold py-2 disabled:opacity-50"
+                >
+                  {downloadingPng ? 'PNG...' : 'Download PNG'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="border border-[#1F4E85] text-[#1F4E85] font-mono font-bold px-3 py-2"
+                >
+                  Cetak
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrderDetail(null)}
+                  className="bg-stone-800 text-white font-mono font-bold px-3 py-2"
+                >
+                  Tutup
+                </button>
               </div>
             </div>
           </div>
@@ -1501,16 +1497,8 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
             {m.label}
           </button>
         ))}
-        {modePeriode === 'BULAN' && (
-          <select value={selectedBulan} onChange={(e) => setSelectedBulan(e.target.value)} className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700">
-            {availableMonths.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        )}
-        {modePeriode === 'TAHUN' && (
-          <select value={selectedTahun} onChange={(e) => setSelectedTahun(e.target.value)} className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700">
-            {availableYears.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-        )}
+        {modePeriode === 'BULAN' && <select value={selectedBulan} onChange={(e) => setSelectedBulan(e.target.value)} className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700">{availableMonths.map((m) => <option key={m} value={m}>{m}</option>)}</select>}
+        {modePeriode === 'TAHUN' && <select value={selectedTahun} onChange={(e) => setSelectedTahun(e.target.value)} className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700">{availableYears.map((y) => <option key={y} value={y}>{y}</option>)}</select>}
         <button type="button" onClick={exportBulananExcel} className="ml-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-1.5 rounded-xl shadow-sm">📥 Export Excel (.csv)</button>
       </div>
 
