@@ -1,18 +1,3 @@
-Sip, kita **rombak total** desain struknya sesuai foto terbaru (*MOLA cookies*): **buang semua elemen desain lama** (ungu, pink, biru toska, grid, *ribbon*, *ticket notch*, dan *outline* tebal), lalu ganti 100% mengikuti gaya kartu di foto tersebut:
-
-* **Latar luar (border)**: biru *periwinkle* lembut (`#98A8DE`) yang mengisi bingkai penuh.
-* **Area isi dalam**: kuning mentega pastel (`#FBE39E`) dengan **tepi bergelombang mulus di keempat sisi** tanpa garis *outline* hitam/biru.
-* **Tipografi persis seperti foto**:
-* **Judul (`ZORA STAR`)**: `Fredoka` (*bold*, hitam pekat `#1F1B18`).
-* **Subjudul (*receipt*)**: `Pacifico` (skrip miring biru keabu-abuan `#6B7EAD`, mirip tulisan *"cookies"* di foto).
-* **Isi teks**: `Poppins` (bersih, modern, kontras tinggi di atas kuning).
-
-
-* **Aksen garis & pemisah**: garis putus-putus tipis cokelat tua (`#1F1B18`) agar tetap serasi dengan palet kuning–biru–hitam hangat.
-
-Hapus semua isi **`src/App.jsx`**, *copy–paste* seluruh kode di bawah ini, lalu **Commit changes**:
-
-```jsx
 import React, { useState, useEffect, useMemo } from 'react';
 
 const SUPABASE_URL = 'https://orjqrywkjtwjofnmfsnx.supabase.co';
@@ -2214,5 +2199,3 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
     </div>
   );
 }
-
-```
