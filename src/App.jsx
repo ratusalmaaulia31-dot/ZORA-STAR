@@ -114,31 +114,26 @@ export default function App() {
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
-        .struk-ticket-outer {
-          background-color: #B799D6;
-          background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.22) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
-          background-size: 10px 10px;
+        .struk-box-sheet {
           font-family: 'Space Mono', monospace;
-        }
-        .struk-ticket-header {
-          background-color: #BCE3E8;
-          color: #366C7C;
-        }
-        .struk-ticket-body {
           background-color: #F9B5D0;
-          color: #2B3A4A;
+          color: #1E3A5F;
+          text-transform: uppercase;
         }
-        .struk-ticket-badge-yellow {
+        .struk-box-top-blue {
+          background-color: #BCE3E8;
+          color: #1E3A5F;
+          border: 2px solid #1E3A5F;
+        }
+        .struk-box-yellow-frame {
           background-color: #FCE89C;
-          color: #366C7C;
+          border: 2px solid #1E3A5F;
+          padding: 4px;
         }
-        .struk-side-vert {
-          font-family: 'Space Mono', monospace;
-          writing-mode: vertical-rl;
-          transform: rotate(180deg);
-          white-space: nowrap;
+        .struk-box-inner-blue {
+          background-color: #BCE3E8;
+          color: #1E3A5F;
+          border: 1.5px solid #1E3A5F;
         }
         @media print {
           @page {
@@ -1587,154 +1582,141 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk */}
+      {/* Modal Detail Transaksi & Cetak Struk (Full Kotak, Tanpa Strip Samping, Kotak Atas Biru, List Bingkai Kuning Isi Biru) */}
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="struk-print-sheet w-full max-w-[348px] space-y-2.5 print:max-w-[78mm]">
-            <div className="struk-ticket-outer p-3 rounded-2xl shadow-2xl">
-              <div className="border-2 border-[#4D8A9C] rounded-xl overflow-hidden flex items-stretch">
-                {/* Strip Kiri Mint: RECEIPT di atas, ZORAA.STAR di bawah (font sama, kapital semua) */}
-                <div className="struk-ticket-header w-11 shrink-0 border-r-2 border-dashed border-[#4D8A9C] flex flex-col items-center justify-between py-4 px-1">
-                  <span className="struk-side-vert text-[11px] font-bold tracking-[0.22em]">
-                    RECEIPT
-                  </span>
-                  <span className="struk-side-vert text-[11px] font-bold tracking-[0.22em]">
-                    ZORAA.STAR
-                  </span>
+          <div className="struk-print-sheet w-full max-w-[344px] space-y-2.5 print:max-w-[78mm]">
+            <div className="struk-box-sheet border-2 border-[#1E3A5F] p-3 space-y-2.5 shadow-2xl text-[11px]">
+              {/* Kotak Paling Atas: Berwarna Biru */}
+              <div className="struk-box-top-blue p-3 text-center space-y-1">
+                <p className="text-xs font-bold tracking-wider">ZORA STAR RECEIPT</p>
+                <p className="text-[10px]">
+                  <b>PESAN:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
+                </p>
+                <p className="text-[10px]">
+                  <b>SELESAI:</b> {selectedOrderDetail.tanggal_selesai || '-'}
+                </p>
+              </div>
+
+              {/* List Kotak-Kotak: Bingkai Kuning, Isi Biru */}
+              <div className="struk-box-yellow-frame">
+                <div className="struk-box-inner-blue p-2.5 space-y-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="font-bold">PEMBELI</span>
+                    <span className="font-bold text-right">
+                      {selectedOrderDetail.nama_pembeli}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="font-bold">NEGARA</span>
+                    <span className="text-right">
+                      {selectedOrderDetail.asal_negara || 'INDONESIA'}
+                    </span>
+                  </div>
+                  {selectedOrderDetail.no_wa && (
+                    <div className="flex justify-between gap-2">
+                      <span className="font-bold">NO. WA</span>
+                      <span className="text-right">{selectedOrderDetail.no_wa}</span>
+                    </div>
+                  )}
+                  {selectedOrderDetail.alamat && (
+                    <div className="flex justify-between gap-2">
+                      <span className="font-bold shrink-0">ALAMAT</span>
+                      <span className="text-right">{selectedOrderDetail.alamat}</span>
+                    </div>
+                  )}
                 </div>
+              </div>
 
-                {/* Kolom Utama Pink Polos (tanpa logo atas, badge kuning hanya di STATUS) */}
-                <div className="struk-ticket-body flex-1 px-3.5 py-4 space-y-3 text-[11px]">
-                  <div className="text-center pb-2.5 border-b border-dashed border-[#4D8A9C]">
-                    <p className="text-xs font-bold tracking-wider text-[#366C7C]">
-                      ZORA STAR RECEIPT
-                    </p>
-                    <div className="mt-1.5 text-[10px] space-y-0.5">
-                      <p>
-                        <b>PESAN:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
-                      </p>
-                      <p>
-                        <b>SELESAI:</b> {selectedOrderDetail.tanggal_selesai || '-'}
-                      </p>
-                    </div>
-                  </div>
+              <div className="struk-box-yellow-frame">
+                <div className="struk-box-inner-blue p-2.5 space-y-1">
+                  <p className="font-bold text-xs leading-snug">
+                    {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}X)
+                  </p>
+                  <p className="text-[10px] font-bold">
+                    KODE: {selectedOrderDetail.kode_produk || 'CUSTOM'}
+                  </p>
+                  {selectedOrderDetail.warna && (
+                    <p className="text-[10px]">WARNA: {selectedOrderDetail.warna}</p>
+                  )}
+                  {selectedOrderDetail.note_custom && (
+                    <p className="text-[10px]">CATATAN: {selectedOrderDetail.note_custom}</p>
+                  )}
+                </div>
+              </div>
 
-                  <div className="space-y-1 pb-2.5 border-b border-dashed border-[#4D8A9C]">
-                    <div className="flex justify-between gap-2">
-                      <span className="font-bold text-[#366C7C]">PEMBELI</span>
-                      <span className="font-bold text-right">
-                        {selectedOrderDetail.nama_pembeli}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="font-bold text-[#366C7C]">NEGARA</span>
-                      <span className="text-right">
-                        {selectedOrderDetail.asal_negara || 'Indonesia'}
-                      </span>
-                    </div>
-                    {selectedOrderDetail.no_wa && (
+              {(() => {
+                const subtotal =
+                  Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
+                const diskon = Number(selectedOrderDetail.potongan || 0);
+                const total = subtotal - diskon;
+                const masuk = Number(selectedOrderDetail.uang_masuk || 0);
+                const sisa = Math.max(0, total - masuk);
+                return (
+                  <div className="struk-box-yellow-frame">
+                    <div className="struk-box-inner-blue p-2.5 space-y-1">
                       <div className="flex justify-between gap-2">
-                        <span className="font-bold text-[#366C7C]">NO. WA</span>
-                        <span className="text-right">{selectedOrderDetail.no_wa}</span>
+                        <span>HARGA SATUAN</span>
+                        <span>{rp(selectedOrderDetail.harga_satuan)}</span>
                       </div>
-                    )}
-                    {selectedOrderDetail.alamat && (
                       <div className="flex justify-between gap-2">
-                        <span className="font-bold text-[#366C7C] shrink-0">ALAMAT</span>
-                        <span className="text-right">{selectedOrderDetail.alamat}</span>
+                        <span>SUBTOTAL ({selectedOrderDetail.jumlah}X)</span>
+                        <span>{rp(subtotal)}</span>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="pb-2.5 border-b border-dashed border-[#4D8A9C] space-y-0.5">
-                    <p className="font-bold text-xs leading-snug">
-                      {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
-                    </p>
-                    <p className="text-[10px] font-bold text-[#366C7C]">
-                      KODE: {selectedOrderDetail.kode_produk || 'CUSTOM'}
-                    </p>
-                    {selectedOrderDetail.warna && (
-                      <p className="text-[10px]">WARNA: {selectedOrderDetail.warna}</p>
-                    )}
-                    {selectedOrderDetail.note_custom && (
-                      <p className="text-[10px]">CATATAN: {selectedOrderDetail.note_custom}</p>
-                    )}
-                  </div>
-
-                  {(() => {
-                    const subtotal =
-                      Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
-                    const diskon = Number(selectedOrderDetail.potongan || 0);
-                    const total = subtotal - diskon;
-                    const masuk = Number(selectedOrderDetail.uang_masuk || 0);
-                    const sisa = Math.max(0, total - masuk);
-                    return (
-                      <div className="space-y-1">
-                        <div className="flex justify-between gap-2">
-                          <span>HARGA SATUAN</span>
-                          <span>{rp(selectedOrderDetail.harga_satuan)}</span>
+                      {diskon > 0 && (
+                        <div className="flex justify-between gap-2 text-[#B91C1C] font-bold">
+                          <span>POTONGAN</span>
+                          <span>- {rp(diskon)}</span>
                         </div>
-                        <div className="flex justify-between gap-2">
-                          <span>SUBTOTAL ({selectedOrderDetail.jumlah}x)</span>
-                          <span>{rp(subtotal)}</span>
-                        </div>
-                        {diskon > 0 && (
-                          <div className="flex justify-between gap-2 text-[#B91C1C] font-bold">
-                            <span>POTONGAN</span>
-                            <span>- {rp(diskon)}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between gap-2 font-bold text-xs pt-1.5 border-t border-[#4D8A9C]">
-                          <span>TOTAL TAGIHAN</span>
-                          <span>{rp(total)}</span>
-                        </div>
-                        <div className="flex justify-between gap-2 font-bold text-[#0F766E]">
-                          <span>DIBAYAR ({selectedOrderDetail.payment_method})</span>
-                          <span>{rp(masuk)}</span>
-                        </div>
-                        <div className="flex justify-between gap-2 font-bold text-[#B91C1C]">
-                          <span>SISA TAGIHAN</span>
-                          <span>{rp(sisa)}</span>
-                        </div>
-                        <div className="pt-1.5 border-t border-dashed border-[#4D8A9C] text-[10px] font-bold space-y-1">
-                          <span className="struk-ticket-badge-yellow border border-[#4D8A9C] px-2 py-0.5 rounded inline-block">
-                            STATUS: {selectedOrderDetail.status_pelunasan}
-                          </span>
-                          <p className="opacity-90">
-                            PENGERJAAN: {selectedOrderDetail.status_pengerjaan}
-                          </p>
-                        </div>
-
-                        {/* Stiker PAID di bawah Total & Lunas, sebelum Terima Kasih */}
-                        {selectedOrderDetail.status_pelunasan === 'Lunas' && (
-                          <div className="pt-2 flex justify-end pr-1 pointer-events-none select-none">
-                            {!paidStampBroken ? (
-                              <img
-                                src={PAID_STAMP_SRC}
-                                alt="PAID"
-                                onError={() => setPaidStampBroken(true)}
-                                className="w-24 h-auto -rotate-12 mix-blend-multiply opacity-95"
-                              />
-                            ) : (
-                              <div className="inline-flex items-center gap-1.5 border-[3px] border-[#DC2626] text-[#DC2626] px-3 py-1 rounded-md -rotate-12 bg-[#FCE89C]">
-                                <span className="text-[10px] leading-none">●</span>
-                                <span className="font-bold text-sm tracking-widest leading-none">
-                                  PAID
-                                </span>
-                                <span className="text-[10px] leading-none">●</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
+                      )}
+                      <div className="flex justify-between gap-2 font-bold text-xs pt-1 border-t border-[#1E3A5F]">
+                        <span>TOTAL TAGIHAN</span>
+                        <span>{rp(total)}</span>
                       </div>
-                    );
-                  })()}
+                      <div className="flex justify-between gap-2 font-bold text-[#0F766E]">
+                        <span>DIBAYAR ({selectedOrderDetail.payment_method})</span>
+                        <span>{rp(masuk)}</span>
+                      </div>
+                      <div className="flex justify-between gap-2 font-bold text-[#B91C1C]">
+                        <span>SISA TAGIHAN</span>
+                        <span>{rp(sisa)}</span>
+                      </div>
+                      <div className="pt-1 border-t border-dashed border-[#1E3A5F] text-[10px] font-bold space-y-0.5">
+                        <p>STATUS: {selectedOrderDetail.status_pelunasan}</p>
+                        <p>PENGERJAAN: {selectedOrderDetail.status_pengerjaan}</p>
+                      </div>
 
-                  <div className="pt-2.5 border-t border-dashed border-[#4D8A9C] text-center">
-                    <p className="text-[10px] font-bold text-[#366C7C] leading-snug">
-                      Terima kasih telah mendukung karya rajut ZORA STAR 🧶
-                    </p>
+                      {/* Stiker PAID di bawah Total & Lunas, sebelum Terima Kasih */}
+                      {selectedOrderDetail.status_pelunasan === 'Lunas' && (
+                        <div className="pt-2 flex justify-end pr-1 pointer-events-none select-none">
+                          {!paidStampBroken ? (
+                            <img
+                              src={PAID_STAMP_SRC}
+                              alt="PAID"
+                              onError={() => setPaidStampBroken(true)}
+                              className="w-24 h-auto -rotate-12 mix-blend-multiply opacity-95"
+                            />
+                          ) : (
+                            <div className="inline-flex items-center gap-1.5 border-[3px] border-[#DC2626] text-[#DC2626] px-3 py-1 rounded-md -rotate-12 bg-[#FCE89C]">
+                              <span className="text-[10px] leading-none">●</span>
+                              <span className="font-bold text-sm tracking-widest leading-none">
+                                PAID
+                              </span>
+                              <span className="text-[10px] leading-none">●</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
+                );
+              })()}
+
+              <div className="struk-box-yellow-frame">
+                <div className="struk-box-inner-blue p-2 text-center">
+                  <p className="text-[10px] font-bold leading-snug">
+                    TERIMA KASIH TELAH MENDUKUNG KARYA RAJUT ZORA STAR 🧶
+                  </p>
                 </div>
               </div>
             </div>
