@@ -114,52 +114,69 @@ export default function App() {
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
-        .ticket-outer-purple {
+        .zora-ticket-shell {
           font-family: 'Space Mono', monospace;
+          position: relative;
           background-color: #B8A4DF;
           background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.25) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 1px, transparent 1px);
+            linear-gradient(to right, rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
           background-size: 12px 12px;
-          border: 2px solid #5D829E;
-          border-radius: 18px;
-          padding: 10px;
+          border: 2.5px solid #5D829E;
+          border-radius: 20px;
+          padding: 12px;
           text-transform: uppercase;
         }
-        .ticket-notched-wrap {
+        .zora-ticket-yellow-frame {
           position: relative;
-          padding: 7px;
+          background-color: #FFF1B8;
+          border: 2px solid #5D829E;
+          border-radius: 14px;
+          padding: 6px;
         }
-        .ticket-notched-svg {
+        .zora-ticket-corner-notch {
           position: absolute;
-          inset: 0;
-          width: 100%;
-          height: 100%;
-          pointer-events: none;
-          z-index: 1;
+          width: 14px;
+          height: 14px;
+          background-color: #B8A4DF;
+          border: 2px solid #5D829E;
+          border-radius: 9999px;
+          z-index: 5;
         }
-        .ticket-notched-content {
+        .zora-ticket-corner-notch.tl { top: -8px; left: -8px; }
+        .zora-ticket-corner-notch.tr { top: -8px; right: -8px; }
+        .zora-ticket-corner-notch.bl { bottom: -8px; left: -8px; }
+        .zora-ticket-corner-notch.br { bottom: -8px; right: -8px; }
+        .zora-ticket-card {
           position: relative;
-          z-index: 2;
+          border: 1.5px solid #5D829E;
           border-radius: 10px;
           overflow: hidden;
-          border: 1.5px solid #5D829E;
           background-color: #F9B5D0;
           color: #2E4760;
         }
-        .ticket-top-blue {
+        .zora-ticket-blue-header {
           background-color: #BCE3E8;
           color: #3B607A;
           border-bottom: 2px dashed #5D829E;
           padding: 12px 12px 10px;
           text-align: center;
         }
-        .ticket-pink-body {
+        .zora-ticket-pink-body {
           background-color: #F9B5D0;
           color: #2E4760;
           padding: 12px;
         }
-        .ticket-yellow-chip {
+        .zora-ticket-ribbon {
+          background-color: #FFF1B8;
+          color: #3B607A;
+          border: 1.5px solid #5D829E;
+          border-radius: 7px;
+          padding: 5px 8px;
+          text-align: center;
+          box-shadow: 0 2px 0 #5D829E;
+        }
+        .zora-ticket-yellow-tag {
           background-color: #FFF1B8;
           color: #3B607A;
           border: 1.5px solid #5D829E;
@@ -1612,37 +1629,21 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Lekukan Sudut Kuning Dipertahankan) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Desain Ulang Tiket Pastel Ungu-Biru-Kuning-Pink) */}
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="struk-print-sheet w-full max-w-[356px] space-y-2.5 print:max-w-[78mm]">
-            <div className="ticket-outer-purple shadow-2xl">
-              <div className="ticket-notched-wrap">
-                <svg
-                  className="ticket-notched-svg"
-                  viewBox="0 0 320 560"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M 22,2 L 298,2 A 20,20 0 0,0 318,22 L 318,538 A 20,20 0 0,0 298,558 L 22,558 A 20,20 0 0,0 2,538 L 2,22 A 20,20 0 0,0 22,2 Z"
-                    fill="#FFF1B8"
-                    stroke="#5D829E"
-                    strokeWidth="3.5"
-                  />
-                  <path
-                    d="M 26,8 L 294,8 A 18,18 0 0,0 312,26 L 312,534 A 18,18 0 0,0 294,552 L 26,552 A 18,18 0 0,0 8,534 L 8,26 A 18,18 0 0,0 26,8 Z"
-                    fill="none"
-                    stroke="#5D829E"
-                    strokeWidth="1.5"
-                    strokeDasharray="5 4"
-                  />
-                </svg>
+          <div className="struk-print-sheet w-full max-w-[362px] space-y-2.5 print:max-w-[78mm]">
+            <div className="zora-ticket-shell shadow-2xl">
+              <div className="zora-ticket-yellow-frame">
+                <span className="zora-ticket-corner-notch tl" aria-hidden="true" />
+                <span className="zora-ticket-corner-notch tr" aria-hidden="true" />
+                <span className="zora-ticket-corner-notch bl" aria-hidden="true" />
+                <span className="zora-ticket-corner-notch br" aria-hidden="true" />
 
-                <div className="ticket-notched-content">
-                  {/* Bagian Atas Biru: Judul + Tanggal Pemesanan & Selesai */}
-                  <div className="ticket-top-blue space-y-1">
-                    <p className="font-bold text-xs tracking-wider">ZORAA.STAR RECEIPT</p>
+                <div className="zora-ticket-card">
+                  {/* Atas: Biru Pastel (Judul + Tanggal Pemesanan & Selesai) */}
+                  <div className="zora-ticket-blue-header space-y-1">
+                    <p className="font-bold text-xs tracking-wider">✦ ZORAA.STAR RECEIPT ✦</p>
                     <p className="text-[10px]">
                       <b>PESAN:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
                     </p>
@@ -1651,8 +1652,12 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     </p>
                   </div>
 
-                  {/* Bagian Bawah Full Pink: Rincian Sisanya */}
-                  <div className="ticket-pink-body space-y-2.5 text-[10px]">
+                  {/* Tengah & Bawah: Full Pink Pastel dengan Ribbon Kuning & Sparkle */}
+                  <div className="zora-ticket-pink-body space-y-2.5 text-[10px]">
+                    <div className="zora-ticket-ribbon text-[10px] font-bold">
+                      ✦ {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}X) ✦
+                    </div>
+
                     <div className="space-y-1 pb-2 border-b border-dashed border-[#5D829E]">
                       <div className="flex justify-between gap-2">
                         <span className="font-bold">PEMBELI</span>
@@ -1678,20 +1683,23 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                           <span className="text-right">{selectedOrderDetail.alamat}</span>
                         </div>
                       )}
-                    </div>
-
-                    <div className="space-y-0.5 pb-2 border-b border-dashed border-[#5D829E]">
-                      <p className="font-bold text-[11px] leading-snug">
-                        {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}X)
-                      </p>
-                      <p className="text-[9px] font-bold text-[#3B607A]">
-                        KODE: {selectedOrderDetail.kode_produk || 'CUSTOM'}
-                      </p>
+                      <div className="flex justify-between gap-2">
+                        <span className="font-bold">KODE</span>
+                        <span className="text-right">
+                          {selectedOrderDetail.kode_produk || 'CUSTOM'}
+                        </span>
+                      </div>
                       {selectedOrderDetail.warna && (
-                        <p className="text-[9px]">WARNA: {selectedOrderDetail.warna}</p>
+                        <div className="flex justify-between gap-2">
+                          <span className="font-bold">WARNA</span>
+                          <span className="text-right">{selectedOrderDetail.warna}</span>
+                        </div>
                       )}
                       {selectedOrderDetail.note_custom && (
-                        <p className="text-[9px]">CATATAN: {selectedOrderDetail.note_custom}</p>
+                        <div className="flex justify-between gap-2">
+                          <span className="font-bold shrink-0">CATATAN</span>
+                          <span className="text-right">{selectedOrderDetail.note_custom}</span>
+                        </div>
                       )}
                     </div>
 
@@ -1731,16 +1739,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                             <span>{rp(sisa)}</span>
                           </div>
 
-                          <div className="pt-1.5 border-t border-dashed border-[#5D829E] space-y-1">
-                            <span className="ticket-yellow-chip px-2 py-0.5 text-[9px] font-bold inline-block">
+                          <div className="pt-1.5 border-t border-dashed border-[#5D829E] flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="zora-ticket-yellow-tag px-2 py-0.5 text-[9px] font-bold">
                               STATUS: {selectedOrderDetail.status_pelunasan}
                             </span>
-                            <p className="text-[9px] font-bold">
-                              PENGERJAAN: {selectedOrderDetail.status_pengerjaan}
-                            </p>
+                            <span className="text-[9px] font-bold text-[#3B607A]">
+                              ✦ {selectedOrderDetail.status_pengerjaan}
+                            </span>
                           </div>
 
-                          {/* Stiker PAID di bawah Total & Lunas, sebelum Terima Kasih */}
                           {selectedOrderDetail.status_pelunasan === 'Lunas' && (
                             <div className="pt-1.5 flex justify-end pr-1 pointer-events-none select-none">
                               {!paidStampBroken ? (
@@ -1765,7 +1772,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     <div className="pt-2.5 border-t border-dashed border-[#5D829E] text-center">
                       <p className="text-[9px] font-bold text-[#3B607A] leading-snug">
-                        TERIMA KASIH TELAH MENDUKUNG DAN MENGADOPSI KARYA RAJUT ZORAA.STAR 🧶
+                        ✦ TERIMA KASIH TELAH MENDUKUNG DAN MENGADOPSI KARYA RAJUT ZORAA.STAR ✦
                       </p>
                     </div>
                   </div>
