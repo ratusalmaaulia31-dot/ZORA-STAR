@@ -1,3 +1,18 @@
+Siap, kita **rombak total** desain struknya sesuai foto terbaru (*MOLA cookies*): **buang semua elemen desain lama** (ungu, pink, biru toska, grid, *ribbon*, *ticket notch*, dan *outline* tebal), lalu ganti 100% mengikuti gaya kartu di foto tersebut:
+
+* **Latar luar (border)**: biru *periwinkle* lembut (`#98A8DE`) yang mengisi bingkai penuh.
+* **Area isi dalam**: kuning mentega pastel (`#FBE39E`) dengan **tepi bergelombang mulus di keempat sisi** tanpa garis *outline* hitam/biru.
+* **Tipografi persis seperti foto**:
+* **Judul (`ZORAA.STAR`)**: `Fredoka` (*bold*, hitam pekat `#1F1B18`).
+* **Subjudul (*receipt*)**: `Pacifico` (skrip miring biru keabu-abuan `#6E7DA8`, mirip tulisan *"cookies"* di foto).
+* **Isi teks**: `Poppins` (bersih, modern, kontras tinggi di atas kuning).
+
+
+* **Aksen garis & pemisah**: garis putus-putus tipis cokelat tua (`#4A3E35`) agar tetap serasi dengan palet kuning–biru–hitam hangat.
+
+Hapus semua isi **`src/App.jsx`**, *copy–paste* seluruh kode di bawah ini, lalu **Commit changes**:
+
+```jsx
 import React, { useState, useEffect, useMemo } from 'react';
 
 const SUPABASE_URL = 'https://orjqrywkjtwjofnmfsnx.supabase.co';
@@ -113,19 +128,21 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap');
-        .wave-receipt-outer {
-          font-family: 'Nunito', sans-serif;
-          background-color: #B8A4DF;
-          border: 2.5px solid #5D829E;
-          border-radius: 22px;
-          padding: 10px;
-        }
-        .wave-receipt-stage {
-          position: relative;
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Pacifico&family=Poppins:wght@400;500;600;700&display=swap');
+
+        .mola-card-outer {
+          font-family: 'Poppins', sans-serif;
+          background-color: #98A8DE;
           padding: 14px;
+          border-radius: 18px;
+          position: relative;
         }
-        .wave-receipt-svg {
+        .mola-wave-stage {
+          position: relative;
+          width: 100%;
+          padding: 20px 20px;
+        }
+        .mola-wave-bg {
           position: absolute;
           inset: 0;
           width: 100%;
@@ -133,35 +150,29 @@ export default function App() {
           pointer-events: none;
           z-index: 1;
         }
-        .wave-receipt-inner {
+        .mola-content {
           position: relative;
           z-index: 2;
-          border-radius: 14px;
-          overflow: hidden;
-          border: 2px solid #5D829E;
-          background-color: #F9B5D0;
-          color: #263A4E;
+          color: #1F1B18;
         }
-        .wave-heading {
+        .mola-title {
           font-family: 'Fredoka', sans-serif;
+          color: #1F1B18;
+          letter-spacing: 0.04em;
         }
-        .wave-blue-top {
-          background-color: #BCE3E8;
-          color: #2E4E68;
-          border-bottom: 2px dashed #5D829E;
-          padding: 12px 14px 10px;
-          text-align: center;
+        .mola-script {
+          font-family: 'Pacifico', cursive;
+          color: #6B7EAD;
+          font-weight: 400;
         }
-        .wave-pink-body {
-          background-color: #F9B5D0;
-          color: #263A4E;
-          padding: 12px 14px 14px;
+        .mola-divider {
+          border-top: 1.5px dashed rgba(31, 27, 24, 0.28);
         }
-        .wave-yellow-pill {
-          background-color: #FCE8A6;
-          color: #2E4E68;
-          border: 1.5px solid #5D829E;
+        .mola-status-pill {
+          background-color: #98A8DE;
+          color: #ffffff;
           border-radius: 999px;
+          font-weight: 600;
         }
         @media print {
           @page {
@@ -1610,165 +1621,172 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Gelombang di Setiap Sisi + Font Fredoka/Nunito) */}
+      {/* Modal Struk Desain Baru (Periwinkle + Kuning Bergelombang + Fredoka/Pacifico/Poppins) */}
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
           <div className="struk-print-sheet w-full max-w-[366px] space-y-2.5 print:max-w-[78mm]">
-            <div className="wave-receipt-outer shadow-2xl">
-              <div className="wave-receipt-stage">
+            <div className="mola-card-outer shadow-2xl">
+              <div className="mola-wave-stage">
+                {/* Bentuk Kuning Bergelombang Tanpa Outline di Atas Latar Biru Periwinkle */}
                 <svg
-                  className="wave-receipt-svg"
-                  viewBox="0 0 360 640"
+                  className="mola-wave-bg"
+                  viewBox="0 0 340 580"
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
                   <path
-                    d="M 16,12
-                       Q 36,2 56,12 Q 76,22 96,12 Q 116,2 136,12 Q 156,22 176,12 Q 196,2 216,12 Q 236,22 256,12 Q 276,2 296,12 Q 316,22 336,12 Q 348,16 348,36
-                       Q 358,64 348,92 Q 338,120 348,148 Q 358,176 348,204 Q 338,232 348,260 Q 358,288 348,316 Q 338,344 348,372 Q 358,400 348,428 Q 338,456 348,484 Q 358,512 348,540 Q 338,568 348,596 Q 352,616 336,628
-                       Q 316,638 296,628 Q 276,618 256,628 Q 236,638 216,628 Q 196,618 176,628 Q 156,638 136,628 Q 116,618 96,628 Q 76,638 56,628 Q 36,618 16,628 Q 12,616 12,596
-                       Q 2,568 12,540 Q 22,512 12,484 Q 2,456 12,428 Q 22,400 12,372 Q 2,344 12,316 Q 22,288 12,260 Q 2,232 12,204 Q 22,176 12,148 Q 2,120 12,92 Q 22,64 12,36 Q 8,16 16,12 Z"
-                    fill="#FCE8A6"
-                    stroke="#5D829E"
-                    strokeWidth="4"
-                    strokeLinejoin="round"
+                    d="M 18,16
+                       Q 40,2 62,16 Q 84,30 106,16 Q 128,2 150,16 Q 172,30 194,16 Q 216,2 238,16 Q 260,30 282,16 Q 304,2 322,16
+                       Q 336,34 322,56 Q 308,78 322,100 Q 336,122 322,144 Q 308,166 322,188 Q 336,210 322,232 Q 308,254 322,276 Q 336,298 322,320 Q 308,342 322,364 Q 336,386 322,408 Q 308,430 322,452 Q 336,474 322,496 Q 308,518 322,540 Q 334,556 318,564
+                       Q 296,578 274,564 Q 252,550 230,564 Q 208,578 186,564 Q 164,550 142,564 Q 120,578 98,564 Q 76,550 54,564 Q 32,578 18,564
+                       Q 4,546 18,524 Q 32,502 18,480 Q 4,458 18,436 Q 32,414 18,392 Q 4,370 18,348 Q 32,326 18,304 Q 4,282 18,260 Q 32,238 18,216 Q 4,194 18,172 Q 32,150 18,128 Q 4,106 18,84 Q 32,62 18,40 Q 4,24 18,16 Z"
+                    fill="#FBE39E"
                   />
                 </svg>
 
-                <div className="wave-receipt-inner">
-                  {/* Bagian Atas Biru: Judul + Tanggal Pemesanan & Selesai */}
-                  <div className="wave-blue-top space-y-1">
-                    <p className="wave-heading font-bold text-sm tracking-wide">
-                      ZORAA.STAR RECEIPT
-                    </p>
-                    <p className="text-[11px] font-semibold">
-                      <b>PESAN:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
-                    </p>
-                    <p className="text-[11px] font-semibold">
-                      <b>SELESAI:</b> {selectedOrderDetail.tanggal_selesai || '-'}
-                    </p>
+                <div className="mola-content space-y-3 text-[11px]">
+                  {/* Header Brand Persis Gaya MOLA cookies */}
+                  <div className="text-center pt-1 pb-2">
+                    <h2 className="mola-title text-2xl font-bold leading-none">
+                      ZORA STAR
+                    </h2>
+                    <p className="mola-script text-lg -mt-1">receipt</p>
+                    <div className="flex justify-center gap-3 text-[10px] font-medium text-[#4A433D] mt-2">
+                      <span>
+                        <b>Pesan:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
+                      </span>
+                      <span>
+                        <b>Selesai:</b> {selectedOrderDetail.tanggal_selesai || '-'}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Bagian Tengah & Bawah Full Pink */}
-                  <div className="wave-pink-body space-y-2.5 text-[11px]">
-                    <div className="space-y-1 pb-2 border-b border-dashed border-[#5D829E]">
+                  {/* Info Pembeli */}
+                  <div className="mola-divider pt-2.5 space-y-1">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-semibold text-[#4A433D]">Pembeli</span>
+                      <span className="font-bold text-right">
+                        {selectedOrderDetail.nama_pembeli}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="font-semibold text-[#4A433D]">Negara</span>
+                      <span className="font-medium text-right">
+                        {selectedOrderDetail.asal_negara || 'Indonesia'}
+                      </span>
+                    </div>
+                    {selectedOrderDetail.no_wa && (
                       <div className="flex justify-between gap-2">
-                        <span className="font-bold">PEMBELI</span>
-                        <span className="font-extrabold text-right">
-                          {selectedOrderDetail.nama_pembeli}
+                        <span className="font-semibold text-[#4A433D]">No. WA</span>
+                        <span className="font-medium text-right">{selectedOrderDetail.no_wa}</span>
+                      </div>
+                    )}
+                    {selectedOrderDetail.alamat && (
+                      <div className="flex justify-between gap-2">
+                        <span className="font-semibold text-[#4A433D] shrink-0">Alamat</span>
+                        <span className="font-medium text-right leading-snug">
+                          {selectedOrderDetail.alamat}
                         </span>
                       </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="font-bold">NEGARA</span>
-                        <span className="font-semibold text-right">
-                          {selectedOrderDetail.asal_negara || 'Indonesia'}
-                        </span>
+                    )}
+                  </div>
+
+                  {/* Detail Produk */}
+                  <div className="mola-divider pt-2.5 space-y-0.5">
+                    <p className="mola-title text-sm font-bold leading-snug">
+                      {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
+                    </p>
+                    <p className="text-[10px] font-semibold text-[#6B7EAD]">
+                      Kode: {selectedOrderDetail.kode_produk || 'CUSTOM'}
+                    </p>
+                    {selectedOrderDetail.warna && (
+                      <p className="text-[10px] text-[#4A433D]">
+                        Warna: {selectedOrderDetail.warna}
+                      </p>
+                    )}
+                    {selectedOrderDetail.note_custom && (
+                      <p className="text-[10px] text-[#4A433D]">
+                        Catatan: {selectedOrderDetail.note_custom}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Rincian Pembayaran */}
+                  {(() => {
+                    const subtotal =
+                      Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
+                    const diskon = Number(selectedOrderDetail.potongan || 0);
+                    const total = subtotal - diskon;
+                    const masuk = Number(selectedOrderDetail.uang_masuk || 0);
+                    const sisa = Math.max(0, total - masuk);
+                    return (
+                      <div className="mola-divider pt-2.5 space-y-1">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#4A433D]">Harga Satuan</span>
+                          <span className="font-semibold">{rp(selectedOrderDetail.harga_satuan)}</span>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#4A433D]">
+                            Subtotal ({selectedOrderDetail.jumlah}x)
+                          </span>
+                          <span className="font-semibold">{rp(subtotal)}</span>
+                        </div>
+                        {diskon > 0 && (
+                          <div className="flex justify-between gap-2 text-[#B91C1C] font-semibold">
+                            <span>Potongan</span>
+                            <span>- {rp(diskon)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between gap-2 mola-title text-sm font-bold pt-1.5 border-t border-[#1F1B18]/20">
+                          <span>Total Tagihan</span>
+                          <span>{rp(total)}</span>
+                        </div>
+                        <div className="flex justify-between gap-2 font-semibold text-[#1E5631]">
+                          <span>Dibayar ({selectedOrderDetail.payment_method})</span>
+                          <span>{rp(masuk)}</span>
+                        </div>
+                        <div className="flex justify-between gap-2 font-semibold text-[#B91C1C]">
+                          <span>Sisa Tagihan</span>
+                          <span>{rp(sisa)}</span>
+                        </div>
+
+                        <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="mola-status-pill px-3 py-0.5 text-[10px]">
+                            {selectedOrderDetail.status_pelunasan}
+                          </span>
+                          <span className="text-[10px] font-semibold text-[#4A433D]">
+                            {selectedOrderDetail.status_pengerjaan}
+                          </span>
+                        </div>
+
+                        {selectedOrderDetail.status_pelunasan === 'Lunas' && (
+                          <div className="pt-1.5 flex justify-end pr-1 pointer-events-none select-none">
+                            {!paidStampBroken ? (
+                              <img
+                                src={PAID_STAMP_SRC}
+                                alt="PAID"
+                                onError={() => setPaidStampBroken(true)}
+                                className="w-20 h-auto -rotate-12 mix-blend-multiply opacity-90"
+                              />
+                            ) : (
+                              <div className="inline-flex items-center gap-1 border-2 border-[#1F1B18] text-[#1F1B18] px-3 py-0.5 rounded-full -rotate-12">
+                                <span className="mola-title font-bold text-xs tracking-widest">
+                                  PAID
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      {selectedOrderDetail.no_wa && (
-                        <div className="flex justify-between gap-2">
-                          <span className="font-bold">NO. WA</span>
-                          <span className="font-semibold text-right">{selectedOrderDetail.no_wa}</span>
-                        </div>
-                      )}
-                      {selectedOrderDetail.alamat && (
-                        <div className="flex justify-between gap-2">
-                          <span className="font-bold shrink-0">ALAMAT</span>
-                          <span className="font-semibold text-right">{selectedOrderDetail.alamat}</span>
-                        </div>
-                      )}
-                    </div>
+                    );
+                  })()}
 
-                    <div className="space-y-0.5 pb-2 border-b border-dashed border-[#5D829E]">
-                      <p className="wave-heading font-bold text-xs leading-snug">
-                        {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
-                      </p>
-                      <p className="text-[10px] font-bold text-[#2E4E68]">
-                        KODE: {selectedOrderDetail.kode_produk || 'CUSTOM'}
-                      </p>
-                      {selectedOrderDetail.warna && (
-                        <p className="text-[10px] font-semibold">WARNA: {selectedOrderDetail.warna}</p>
-                      )}
-                      {selectedOrderDetail.note_custom && (
-                        <p className="text-[10px] font-semibold">
-                          CATATAN: {selectedOrderDetail.note_custom}
-                        </p>
-                      )}
-                    </div>
-
-                    {(() => {
-                      const subtotal =
-                        Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
-                      const diskon = Number(selectedOrderDetail.potongan || 0);
-                      const total = subtotal - diskon;
-                      const masuk = Number(selectedOrderDetail.uang_masuk || 0);
-                      const sisa = Math.max(0, total - masuk);
-                      return (
-                        <div className="space-y-1">
-                          <div className="flex justify-between gap-2">
-                            <span className="font-semibold">HARGA SATUAN</span>
-                            <span className="font-bold">{rp(selectedOrderDetail.harga_satuan)}</span>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <span className="font-semibold">SUBTOTAL ({selectedOrderDetail.jumlah}x)</span>
-                            <span className="font-bold">{rp(subtotal)}</span>
-                          </div>
-                          {diskon > 0 && (
-                            <div className="flex justify-between gap-2 text-[#B91C1C] font-bold">
-                              <span>POTONGAN</span>
-                              <span>- {rp(diskon)}</span>
-                            </div>
-                          )}
-                          <div className="flex justify-between gap-2 wave-heading font-bold text-xs pt-1 border-t border-[#5D829E]">
-                            <span>TOTAL TAGIHAN</span>
-                            <span>{rp(total)}</span>
-                          </div>
-                          <div className="flex justify-between gap-2 font-extrabold text-[#0F766E]">
-                            <span>DIBAYAR ({selectedOrderDetail.payment_method})</span>
-                            <span>{rp(masuk)}</span>
-                          </div>
-                          <div className="flex justify-between gap-2 font-extrabold text-[#B91C1C]">
-                            <span>SISA TAGIHAN</span>
-                            <span>{rp(sisa)}</span>
-                          </div>
-
-                          <div className="pt-1.5 border-t border-dashed border-[#5D829E] flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="wave-yellow-pill px-2.5 py-0.5 text-[10px] font-bold">
-                              STATUS: {selectedOrderDetail.status_pelunasan}
-                            </span>
-                            <span className="text-[10px] font-bold text-[#2E4E68]">
-                              {selectedOrderDetail.status_pengerjaan}
-                            </span>
-                          </div>
-
-                          {selectedOrderDetail.status_pelunasan === 'Lunas' && (
-                            <div className="pt-1.5 flex justify-end pr-1 pointer-events-none select-none">
-                              {!paidStampBroken ? (
-                                <img
-                                  src={PAID_STAMP_SRC}
-                                  alt="PAID"
-                                  onError={() => setPaidStampBroken(true)}
-                                  className="w-20 h-auto -rotate-12 mix-blend-multiply opacity-95"
-                                />
-                              ) : (
-                                <div className="inline-flex items-center gap-1 border-2 border-[#DC2626] text-[#DC2626] px-2.5 py-0.5 rounded -rotate-12 bg-[#FCE8A6]">
-                                  <span className="text-[8px]">✦</span>
-                                  <span className="wave-heading font-bold text-xs tracking-widest">
-                                    PAID
-                                  </span>
-                                  <span className="text-[8px]">✦</span>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    <div className="pt-2.5 border-t border-dashed border-[#5D829E] text-center">
-                      <p className="wave-heading text-[10px] font-semibold text-[#2E4E68] leading-snug">
-                        TERIMA KASIH TELAH MENDUKUNG DAN MENGADOPSI KARYA RAJUT ZORAA.STAR 🧶
-                      </p>
-                    </div>
+                  {/* Footer Ucapan */}
+                  <div className="mola-divider pt-2.5 text-center space-y-1">
+                    <p className="text-[10px] font-semibold text-[#1F1B18] leading-snug">
+                      Terima kasih telah mendukung dan mengadopsi karya rajut <b>Zora Star</b>
+                    </p>
+                    <p className="text-xs text-[#6B7EAD]">♥</p>
                   </div>
                 </div>
               </div>
@@ -2196,3 +2214,5 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
     </div>
   );
 }
+
+```
