@@ -1582,8 +1582,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       />
                     ) : (
                       <div className="text-center leading-tight py-1">
-                        <p className="text-2xl font-bold tracking-wider text-rose-400">ZORA</p>
-                        <p className="text-xl font-bold tracking-widest text-sky-400">STAR</p>
+                        <p className="text-lg font-bold tracking-wider text-rose-400">ZORA</p>
+                        <p className="text-base font-bold tracking-widest text-sky-400">STAR</p>
                       </div>
                     )}
                   </div>
@@ -1601,7 +1601,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 <div className="space-y-1.5 text-xs border-b-2 border-stone-900 pb-3.5">
                   <div className="flex justify-between gap-2">
                     <span className="text-stone-500">Pembeli</span>
-                    <span className="font-bold text-sm text-right">
+                    <span className="font-bold text-xs text-right">
                       {selectedOrderDetail.nama_pembeli}
                     </span>
                   </div>
@@ -1624,7 +1624,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 </div>
 
                 <div className="border-b-4 border-stone-900 pb-3.5 space-y-1">
-                  <p className="font-bold text-base leading-snug">
+                  <p className="font-bold text-xs leading-snug">
                     {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}x)
                   </p>
                   <p className="text-xs text-stone-500">
@@ -1665,15 +1665,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                           <span>- {rp(diskon)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between gap-2 font-bold text-base pt-2 border-t-2 border-stone-900">
+                      <div className="flex justify-between gap-2 font-bold text-xs pt-2 border-t-2 border-stone-900">
                         <span>Total Tagihan</span>
                         <span>{rp(total)}</span>
                       </div>
-                      <div className="flex justify-between gap-2 text-emerald-700 font-bold">
+                      <div className="flex justify-between gap-2 text-emerald-700 font-bold text-xs">
                         <span>Dibayar ({selectedOrderDetail.payment_method})</span>
                         <span>{rp(masuk)}</span>
                       </div>
-                      <div className="flex justify-between gap-2 font-bold text-rose-600">
+                      <div className="flex justify-between gap-2 font-bold text-rose-600 text-xs">
                         <span>Sisa Tagihan</span>
                         <span>{rp(sisa)}</span>
                       </div>
