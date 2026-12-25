@@ -126,16 +126,24 @@ export default function App() {
           padding: 10px;
           text-transform: uppercase;
         }
-        .ticket-yellow-list-frame {
-          background-color: #FFF1B8;
-          border: 2px solid #5D829E;
-          border-radius: 12px;
-          padding: 5px;
+        .ticket-notched-wrap {
+          position: relative;
+          padding: 7px;
         }
-        .ticket-sheet-inner {
-          border: 1.5px solid #5D829E;
-          border-radius: 8px;
+        .ticket-notched-svg {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 1;
+        }
+        .ticket-notched-content {
+          position: relative;
+          z-index: 2;
+          border-radius: 10px;
           overflow: hidden;
+          border: 1.5px solid #5D829E;
           background-color: #F9B5D0;
           color: #2E4760;
         }
@@ -1604,13 +1612,34 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk */}
+      {/* Modal Detail Transaksi & Cetak Struk (Lekukan Sudut Kuning Dipertahankan) */}
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
           <div className="struk-print-sheet w-full max-w-[356px] space-y-2.5 print:max-w-[78mm]">
             <div className="ticket-outer-purple shadow-2xl">
-              <div className="ticket-yellow-list-frame">
-                <div className="ticket-sheet-inner">
+              <div className="ticket-notched-wrap">
+                <svg
+                  className="ticket-notched-svg"
+                  viewBox="0 0 320 560"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M 22,2 L 298,2 A 20,20 0 0,0 318,22 L 318,538 A 20,20 0 0,0 298,558 L 22,558 A 20,20 0 0,0 2,538 L 2,22 A 20,20 0 0,0 22,2 Z"
+                    fill="#FFF1B8"
+                    stroke="#5D829E"
+                    strokeWidth="3.5"
+                  />
+                  <path
+                    d="M 26,8 L 294,8 A 18,18 0 0,0 312,26 L 312,534 A 18,18 0 0,0 294,552 L 26,552 A 18,18 0 0,0 8,534 L 8,26 A 18,18 0 0,0 26,8 Z"
+                    fill="none"
+                    stroke="#5D829E"
+                    strokeWidth="1.5"
+                    strokeDasharray="5 4"
+                  />
+                </svg>
+
+                <div className="ticket-notched-content">
                   {/* Bagian Atas Biru: Judul + Tanggal Pemesanan & Selesai */}
                   <div className="ticket-top-blue space-y-1">
                     <p className="font-bold text-xs tracking-wider">ZORAA.STAR RECEIPT</p>
