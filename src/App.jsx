@@ -1,1589 +1,613 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 
-const SUPABASE_URL = 'https://orjqrywkjtwjofnmfsnx.supabase.co';
-const SUPABASE_KEY = (
-  import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  'sb_publishable_maejq-J_HzNxggCMtx0g1Q_Bj5Aj'
-).trim();
-
-const PAID_STAMP_SRC = '/paid-stamp.png';
-
-async function sbFetch(path, options = {}) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    ...options,
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-      ...(options.headers || {}),
+const INITIAL_ORDER = {
+  receiptNumber: 'ZS-20261225-001',
+  orderDate: '2026-11-05',
+  finishDate: '2026-12-25',
+  buyerName: 'Rahma (Adelia)',
+  country: 'Indonesia',
+  whatsapp: '089601451083',
+  address:
+    'Jalan Patriot Gang Flamboyan, RT.1/RW.10, Karangpucung, KAB. BANYUMAS, PURWOKERTO SELATAN, JAWA TENGAH, ID, 53142',
+  paymentMethod: 'Transfer BCA',
+  paidAmount: 890000,
+  discount: 0,
+  shippingCost: 0,
+  workStatus: 'Selesai',
+  items: [
+    {
+      id: 1,
+      name: 'Lavender Bag',
+      code: 'WR-004',
+      color: 'Ungu',
+      note: 'Tali tas di pendekin',
+      qty: 1,
+      price: 890000,
     },
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(errText || `HTTP ${res.status}`);
-  }
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
-}
+  ],
+};
 
-const rp = (num) =>
+const formatRp = (num) =>
   new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
     maximumFractionDigits: 0,
-  }).format(num || 0);
+  }).format(Number(num) || 0);
 
-const todayStr = () => new Date().toISOString().slice(0, 10);
-
-function buildBarcodeBars(seedStr) {
-  const bars = [];
-  const str = String(seedStr || 'ZORASTAR');
-  for (let i = 0; i < 42; i++) {
-    const code = str.charCodeAt(i % str.length) + i * 7;
-    const width = (code % 3) + 1;
-    const gap = (code % 2) + 1;
-    bars.push({ width, gap });
-  }
-  return bars;
-}
-
-function PubblesReceipt({ order, paidStampBroken, onPaidStampError }) {
-  const qty = Number(order.jumlah || 1);
-  const unitPrice = Number(order.harga_satuan || 0);
-  const subtotal = unitPrice * qty;
-  const diskon = Number(order.potongan || 0);
-  const total = Math.max(0, subtotal - diskon);
-  const masuk = Number(order.uang_masuk || 0);
-  const sisa = Math.max(0, total - masuk);
-  const hasDiscount = diskon > 0;
-  const discountedUnit = qty > 0 ? total / qty : total;
-
-  const bars = useMemo(
-    () => buildBarcodeBars(`${order.id}-${order.kode_produk || 'ZS'}-${order.nama_pembeli || ''}`),
-    [order.id, order.kode_produk, order.nama_pembeli]
-  );
-
-  const timeLabel = useMemo(() => {
-    const now = new Date();
-    return now.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-    });
-  }, []);
-
-  return (
-    <div className="pubbles-sheet shadow-2xl">
-      {/* Header Brand */}
-      <div className="text-center pt-1 pb-3">
-        <h2 className="pubbles-logo text-4xl font-bold tracking-tight text-[#2B5B7C]">
-          Zora Star
-        </h2>
-        <p className="pubbles-mono text-[10px] tracking-[0.18em] text-[#2B5B7C]/80 mt-0.5">
-          {order.nama_pembeli} • {order.asal_negara || 'Indonesia'}
-        </p>
-      </div>
-
-      {/* Column Headers */}
-      <div className="pubbles-mono grid grid-cols-12 items-end text-[10px] tracking-wider text-[#2B5B7C] pb-1.5 pubbles-dotted-b">
-        <span className="col-span-6 font-semibold">PURCHASED ITEMS</span>
-        <span className="col-span-3 text-center font-semibold">AMOUNT</span>
-        <span className="col-span-3 text-right font-semibold">PRICE</span>
-      </div>
-
-      {/* Item Row */}
-      <div className="py-2.5 pubbles-dotted-b space-y-1">
-        <div className="flex items-baseline gap-2">
-          <span className="pubbles-mono text-[10px] text-[#2B5B7C]/80">01</span>
-          <h3 className="pubbles-serif text-lg font-bold text-[#1D3B52] leading-tight">
-            {order.nama_produk}
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-12 items-end gap-1 pt-0.5">
-          <div className="col-span-6 pubbles-mono text-[10px] text-[#35546B] leading-snug space-y-0.5">
-            <p className="font-semibold text-[#1D3B52]">
-              Code: {order.kode_produk || 'CUSTOM'}
-            </p>
-            {order.warna && <p>Shade: {order.warna}</p>}
-            {order.note_custom && <p>Note: {order.note_custom}</p>}
-            {order.alamat && <p className="truncate">Ship: {order.alamat}</p>}
-          </div>
-
-          <div className="col-span-3 text-center pubbles-mono text-[10px] text-[#1D3B52]">
-            Amount: {qty}
-          </div>
-
-          <div className="col-span-3 text-right leading-tight">
-            {hasDiscount && (
-              <div className="pubbles-mono text-[10px] line-through text-[#6A8294]">
-                {rp(subtotal)}
-              </div>
-            )}
-            <div className="pubbles-serif text-sm font-bold text-[#1D3B52]">
-              {rp(hasDiscount ? total : subtotal)}
-            </div>
-            {hasDiscount && (
-              <div className="pubbles-mono text-[9px] text-[#4C6E85]">
-                ({rp(discountedUnit)}/ea)
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Summary Block */}
-      <div className="py-2.5 pubbles-dotted-b space-y-1 pubbles-mono text-[10px] text-[#1D3B52]">
-        <div className="flex justify-between">
-          <span className="tracking-wide">ORIGINAL SUBTOTAL:</span>
-          <span className={hasDiscount ? 'line-through text-[#6A8294]' : 'font-semibold'}>
-            {rp(subtotal)}
-          </span>
-        </div>
-
-        {hasDiscount && (
-          <>
-            <div className="flex justify-between text-[#2B5B7C]">
-              <span className="tracking-wide">ZORA FRIEND DISCOUNT:</span>
-              <span>-{rp(diskon)}</span>
-            </div>
-            <div className="flex justify-between font-semibold">
-              <span className="tracking-wide">SUBTOTAL AFTER DISCOUNT:</span>
-              <span>{rp(total)}</span>
-            </div>
-          </>
-        )}
-
-        <div className="flex justify-between items-baseline pt-1.5 text-xs font-bold text-[#1D3B52]">
-          <span className="tracking-wider">TOTAL AMOUNT:</span>
-          <span className="text-sm">{rp(total)} IDR</span>
-        </div>
-
-        <div className="flex justify-between pt-0.5 text-[#1E5631] font-semibold">
-          <span>PAID ({order.payment_method}):</span>
-          <span>{rp(masuk)}</span>
-        </div>
-
-        <div className="flex justify-between text-[#9D174D] font-semibold">
-          <span>BALANCE DUE:</span>
-          <span>{rp(sisa)}</span>
-        </div>
-
-        <div className="flex justify-between pt-1 text-[9px] text-[#4C6E85]">
-          <span>PAYMENT: {String(order.status_pelunasan || 'DP').toUpperCase()}</span>
-          <span>WORK: {String(order.status_pengerjaan || '').toUpperCase()}</span>
-        </div>
-
-        {order.status_pelunasan === 'Lunas' && (
-          <div className="pt-1 flex justify-end pr-1 pointer-events-none select-none">
-            {!paidStampBroken ? (
-              <img
-                src={PAID_STAMP_SRC}
-                alt="PAID"
-                onError={onPaidStampError}
-                className="w-16 h-auto -rotate-12 mix-blend-multiply opacity-90"
-              />
-            ) : (
-              <span className="inline-block border-2 border-[#2B5B7C] text-[#2B5B7C] px-2 py-0.5 text-[9px] font-bold tracking-[0.2em] -rotate-12">
-                PAID
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Date / Time / Ref Row */}
-      <div className="py-1.5 pubbles-dotted-b flex items-center justify-between pubbles-mono text-[10px] text-[#1D3B52]">
-        <span>{order.tanggal_pemesanan || todayStr()}</span>
-        <span>{timeLabel}</span>
-        <span>ZS{String(order.id).padStart(4, '0')}</span>
-      </div>
-
-      {/* Barcode & Studio Footer */}
-      <div className="pt-3 pb-1 text-center space-y-2">
-        <div className="flex flex-col items-center">
-          <div className="flex items-stretch justify-center h-9 w-full max-w-[230px]" aria-hidden="true">
-            {bars.map((b, idx) => (
-              <React.Fragment key={idx}>
-                <span
-                  style={{
-                    width: `${b.width * 1.4}px`,
-                    backgroundColor: '#2B5B7C',
-                    display: 'inline-block',
-                  }}
-                />
-                <span
-                  style={{
-                    width: `${b.gap * 1.3}px`,
-                    display: 'inline-block',
-                  }}
-                />
-              </React.Fragment>
-            ))}
-          </div>
-          <p className="pubbles-mono text-[9px] tracking-[0.16em] text-[#2B5B7C] mt-1">
-            ZORA STAR CROCHET — {String(order.kode_produk || 'CUSTOM').toUpperCase()}
-          </p>
-        </div>
-
-        <div className="pubbles-mono text-[9px] text-[#35546B] leading-relaxed">
-          <p className="font-bold text-[#1D3B52]">ZORA STAR STUDIO</p>
-          <p>
-            {order.no_wa ? `${order.no_wa} | ` : ''}
-            Terima kasih telah mengadopsi karya rajut
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
-  const [settings, setSettings] = useState({ gaji_diri_persen: 40, brand_persen: 60 });
-  const [packaging, setPackaging] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [expenses, setExpenses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
-
-  const fetchAll = async () => {
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const [setData, pkgData, prodData, ordData, expData] = await Promise.all([
-        sbFetch('app_settings?select=*&limit=1'),
-        sbFetch('packaging_items?select=*&order=id.asc'),
-        sbFetch('products?select=*&order=kode_produk.asc'),
-        sbFetch('orders?select=*&order=tanggal_pemesanan.desc,id.desc'),
-        sbFetch('expenses?select=*&order=tanggal.desc,id.desc'),
-      ]);
-
-      if (setData && setData[0]) setSettings(setData[0]);
-      if (pkgData) setPackaging(pkgData);
-      if (prodData) setProducts(prodData);
-      if (ordData) setOrders(ordData);
-      if (expData) setExpenses(expData);
-    } catch (err) {
-      setErrorMsg(err.message || 'Gagal mengambil data dari Supabase');
-    } finally {
-      setLoading(false);
+async function loadHtml2Canvas() {
+  if (window.html2canvas) return window.html2canvas;
+  await new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[data-html2canvas="true"]');
+    if (existing) {
+      existing.addEventListener('load', resolve, { once: true });
+      existing.addEventListener('error', reject, { once: true });
+      return;
     }
-  };
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+    script.async = true;
+    script.dataset.html2canvas = 'true';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('Gagal memuat html2canvas'));
+    document.head.appendChild(script);
+  });
+  return window.html2canvas;
+}
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
-
-  const financeSummary = useMemo(() => {
-    let omzet = 0, uangMasuk = 0, gajiDiri = 0, danaBrand = 0, totalHpp = 0;
-    const gPersen = settings.gaji_diri_persen / 100;
-    const bPersen = settings.brand_persen / 100;
-
-    orders.forEach((o) => {
-      const tagihan =
-        Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
-      const masuk = Number(o.uang_masuk || 0);
-      const ongkosBantu = Number(o.ongkos_jasa_bantu || 0);
-      const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
-
-      omzet += tagihan;
-      uangMasuk += masuk;
-      totalHpp += hppTotal;
-
-      const marginMasuk = masuk - hppTotal - ongkosBantu;
-      if (marginMasuk > 0) {
-        gajiDiri += marginMasuk * gPersen;
-        danaBrand += marginMasuk * bPersen;
-      }
-    });
-
-    const totalPengeluaran = expenses.reduce((acc, e) => acc + Number(e.nominal || 0), 0);
-    return { omzet, uangMasuk, gajiDiri, danaBrand, totalHpp, totalPengeluaran };
-  }, [orders, expenses, settings]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-rose-50/50 flex flex-col items-center justify-center text-rose-800">
-        <p className="text-2xl mb-2">🧶</p>
-        <p className="font-medium text-sm">Memuat Data ZORA STAR...</p>
-      </div>
-    );
-  }
+function ReceiptSheet({ order, totals, receiptRef }) {
+  const isPaid = totals.remaining <= 0 && totals.total > 0;
 
   return (
-    <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fredoka:wght@600;700&family=Playfair+Display:wght@700;800&display=swap');
-
-        .pubbles-sheet {
-          background-color: #FFFFFF;
-          color: #1D3B52;
-          padding: 18px 18px 16px 18px;
-          border: 1px solid #DCE6EE;
-        }
-        .pubbles-logo {
-          font-family: 'Fredoka', sans-serif;
-        }
-        .pubbles-serif {
-          font-family: 'Playfair Display', Georgia, serif;
-        }
-        .pubbles-mono {
-          font-family: 'Courier Prime', 'Courier New', monospace;
-        }
-        .pubbles-dotted-b {
-          border-bottom: 1.5px dotted #2B5B7C;
-        }
-
-        @media print {
-          @page {
-            size: 80mm auto;
-            margin: 4mm;
-          }
-          body {
-            background: #ffffff !important;
-          }
-          .struk-print-sheet {
-            width: 72mm !important;
-            max-width: 72mm !important;
-            margin: 0 auto !important;
-          }
-          .pubbles-sheet {
-            box-shadow: none !important;
-            border: none !important;
-            padding: 4px 2px !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-        }
-      `}</style>
-
-      <header className="w-full bg-gradient-to-r from-rose-500 to-pink-500 text-white px-5 md:px-8 py-4 sticky top-0 z-20 shadow-sm print:hidden">
-        <div className="w-full flex justify-between items-center">
-          <div>
-            <h1 className="font-bold text-lg md:text-xl tracking-wide">✨ ZORA STAR</h1>
-            <p className="text-xs text-rose-100">Crochet Studio & HPP Manager</p>
-          </div>
-          <div className="text-right text-xs bg-white/15 px-3.5 py-1.5 rounded-full font-medium">
-            Split {settings.gaji_diri_persen}% : {settings.brand_persen}%
-          </div>
-        </div>
+    <article
+      ref={receiptRef}
+      id="zora-receipt-80mm"
+      className="receipt-80mm bg-white text-[#1F4E85] select-none"
+      style={{
+        width: '302px',
+        minWidth: '302px',
+        maxWidth: '302px',
+        padding: '18px 14px',
+        boxShadow: 'none',
+        border: 'none',
+        borderRadius: 0,
+        transform: 'none',
+      }}
+    >
+      {/* 1. ZORA STAR */}
+      <header className="text-center pb-2.5 border-b border-dotted border-[#1F4E85]">
+        <h1 className="font-brand text-[28px] leading-none tracking-tight text-[#1F4E85]">
+          ZORA STAR
+        </h1>
       </header>
 
-      {errorMsg && (
-        <div className="m-4 md:mx-8 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 print:hidden">
-          <b>Info Database:</b> {errorMsg}
+      {/* 2. Tanggal pesan dan tanggal selesai */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[11px] leading-relaxed">
+        <div className="flex justify-between gap-2">
+          <span>TGL PESAN</span>
+          <span className="font-medium">{order.orderDate || '-'}</span>
         </div>
-      )}
-
-      <main className="w-full p-4 md:px-8 md:py-6">
-        {activeTab === 'dashboard' && (
-          <DashboardTab
-            orders={orders}
-            summary={financeSummary}
-            settings={settings}
-            onRefresh={fetchAll}
-          />
-        )}
-        {activeTab === 'hpp' && (
-          <HppTab
-            products={products}
-            packaging={packaging}
-            settings={settings}
-            onRefresh={fetchAll}
-          />
-        )}
-        {activeTab === 'transaksi' && (
-          <TransaksiTab
-            orders={orders}
-            expenses={expenses}
-            products={products}
-            onRefresh={fetchAll}
-          />
-        )}
-        {activeTab === 'laporan' && (
-          <LaporanTab
-            orders={orders}
-            expenses={expenses}
-            summary={financeSummary}
-            settings={settings}
-            onUpdateSettings={async (newGaji) => {
-              try {
-                const newBrand = 100 - newGaji;
-                await sbFetch('app_settings?id=eq.1', {
-                  method: 'PATCH',
-                  body: JSON.stringify({ gaji_diri_persen: newGaji, brand_persen: newBrand }),
-                });
-                fetchAll();
-              } catch (err) {
-                alert('Gagal update pengaturan:\n' + (err.message || err));
-              }
-            }}
-          />
-        )}
-      </main>
-
-      <nav className="fixed bottom-0 left-0 right-0 w-full bg-white border-t border-stone-200 flex justify-around py-2.5 px-2 md:px-8 z-30 shadow-lg print:hidden">
-        {[
-          { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-          { id: 'hpp', label: 'Katalog HPP', icon: '🧮' },
-          { id: 'transaksi', label: 'Transaksi', icon: '🛍️' },
-          { id: 'laporan', label: 'Laba Rugi', icon: '📑' },
-        ].map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col md:flex-row md:gap-2 items-center justify-center py-1.5 px-4 md:px-6 rounded-xl transition ${
-                active
-                  ? 'text-rose-600 bg-rose-50 font-semibold'
-                  : 'text-stone-400 hover:text-stone-600'
-              }`}
-            >
-              <span className="text-base mb-0.5 md:mb-0">{tab.icon}</span>
-              <span className="text-[11px] md:text-sm">{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-    </div>
-  );
-}
-
-function DashboardTab({ orders, summary, settings, onRefresh }) {
-  const antrian = orders.filter((o) => o.status_pengerjaan !== 'Selesai');
-  const belumLunas = orders.filter((o) => o.status_pelunasan === 'DP');
-
-  const updateStatusKerja = async (id, nextStatus) => {
-    try {
-      const patchBody = {
-        status_pengerjaan: nextStatus,
-        tanggal_selesai: nextStatus === 'Selesai' ? todayStr() : null,
-      };
-      await sbFetch(`orders?id=eq.${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify(patchBody),
-      });
-      onRefresh();
-    } catch (err) {
-      alert('Gagal update status:\n' + (err.message || err));
-    }
-  };
-
-  const lunasiOrder = async (order) => {
-    try {
-      const tagihanTotal =
-        Number(order.harga_satuan) * Number(order.jumlah) - Number(order.potongan || 0);
-      await sbFetch(`orders?id=eq.${order.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          status_pelunasan: 'Lunas',
-          uang_masuk: tagihanTotal,
-          tanggal_pelunasan: todayStr(),
-        }),
-      });
-      onRefresh();
-    } catch (err) {
-      alert('Gagal melunasi order:\n' + (err.message || err));
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm">
-          <p className="text-xs text-stone-400">Perkiraan Omzet</p>
-          <p className="text-base md:text-lg font-bold text-stone-800 mt-1">{rp(summary.omzet)}</p>
+        <div className="flex justify-between gap-2">
+          <span>TGL SELESAI</span>
+          <span className="font-medium">{order.finishDate || '-'}</span>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm">
-          <p className="text-xs text-stone-400">Uang Masuk / DP</p>
-          <p className="text-base md:text-lg font-bold text-emerald-600 mt-1">{rp(summary.uangMasuk)}</p>
-        </div>
-        <div className="bg-stone-100 p-4 rounded-2xl border border-stone-200 col-span-2 md:col-span-1">
-          <p className="text-xs text-stone-600 font-medium">Total HPP</p>
-          <p className="text-base md:text-lg font-bold text-stone-800 mt-1">{rp(summary.totalHpp)}</p>
-        </div>
-        <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
-          <p className="text-xs text-rose-600 font-medium">
-            Gaji Diri ({settings.gaji_diri_persen}%)
-          </p>
-          <p className="text-base md:text-lg font-bold text-rose-700 mt-1">{rp(summary.gajiDiri)}</p>
-        </div>
-        <div className="bg-amber-50 p-4 rounded-2xl border border-amber-100">
-          <p className="text-xs text-amber-700 font-medium">
-            Dana Brand ({settings.brand_persen}%)
-          </p>
-          <p className="text-base md:text-lg font-bold text-amber-800 mt-1">{rp(summary.danaBrand)}</p>
-        </div>
-      </div>
-
-      <section>
-        <h2 className="font-bold text-sm md:text-base text-stone-700 mb-3">
-          🧶 Antrian Rajutan ({antrian.length})
-        </h2>
-        {antrian.length === 0 ? (
-          <p className="text-xs text-stone-400 bg-white p-6 rounded-2xl border border-stone-100 text-center">
-            Semua pesanan sudah selesai dirajut!
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {antrian.map((o) => (
-              <div
-                key={o.id}
-                className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                        {o.kode_produk || 'CUSTOM'}
-                      </span>
-                      <h3 className="font-bold text-sm mt-1">
-                        {o.nama_produk} ({o.jumlah}x)
-                      </h3>
-                      <p className="text-xs text-stone-500">
-                        Pembeli: <span className="font-medium text-stone-700">{o.nama_pembeli}</span> ({o.asal_negara})
-                      </p>
-                    </div>
-                    <span
-                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
-                        o.status_pengerjaan === 'Proses Pengerjaan'
-                          ? 'bg-amber-100 text-amber-700'
-                          : 'bg-stone-100 text-stone-600'
-                      }`}
-                    >
-                      {o.status_pengerjaan}
-                    </span>
-                  </div>
-                  {(o.warna || o.note_custom) && (
-                    <div className="mt-2.5 text-xs bg-stone-50 p-2.5 rounded-lg text-stone-600">
-                      {o.warna && <p><b>Warna:</b> {o.warna}</p>}
-                      {o.note_custom && <p><b>Note:</b> {o.note_custom}</p>}
-                    </div>
-                  )}
-                </div>
-                <div className="mt-3.5 flex gap-2">
-                  {o.status_pengerjaan === 'Belum Dikerjakan' && (
-                    <button
-                      onClick={() => updateStatusKerja(o.id, 'Proses Pengerjaan')}
-                      className="flex-1 bg-amber-500 text-white text-xs font-semibold py-2 rounded-xl"
-                    >
-                      Mulai Kerjakan
-                    </button>
-                  )}
-                  <button
-                    onClick={() => updateStatusKerja(o.id, 'Selesai')}
-                    className="flex-1 bg-emerald-600 text-white text-xs font-semibold py-2 rounded-xl"
-                  >
-                    ✅ Tandai Selesai
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
 
-      <section>
-        <h2 className="font-bold text-sm md:text-base text-stone-700 mb-3">
-          💳 Menunggu Pelunasan ({belumLunas.length})
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          {belumLunas.map((o) => {
-            const total =
-              Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
-            const sisa = total - Number(o.uang_masuk || 0);
+      {/* 3. Pembeli, negara, nomor WA, alamat */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-sans text-[11px] leading-snug space-y-0.5">
+        <div className="flex justify-between gap-2">
+          <span className="font-mono text-[10px] shrink-0">PEMBELI</span>
+          <span className="text-right font-medium break-words">{order.buyerName || '-'}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="font-mono text-[10px] shrink-0">NEGARA</span>
+          <span className="text-right">{order.country || '-'}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span className="font-mono text-[10px] shrink-0">NO. WA</span>
+          <span className="text-right font-mono">{order.whatsapp || '-'}</span>
+        </div>
+        <div className="pt-0.5">
+          <span className="font-mono text-[10px] block">ALAMAT</span>
+          <p className="text-[10.5px] leading-snug break-words">{order.address || '-'}</p>
+        </div>
+      </section>
+
+      {/* 4. Tabel produk: PRODUK, JUMLAH, HARGA */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85]">
+        <div className="grid grid-cols-12 items-end font-mono text-[10px] font-bold tracking-wide pb-1.5 border-b border-dotted border-[#1F4E85]">
+          <span className="col-span-6">PRODUK</span>
+          <span className="col-span-2 text-center">JUMLAH</span>
+          <span className="col-span-4 text-right">HARGA</span>
+        </div>
+
+        <div className="divide-y divide-dotted divide-[#1F4E85]">
+          {order.items.map((item, idx) => {
+            const num = String(idx + 1).padStart(2, '0');
+            const lineTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
             return (
-              <div
-                key={o.id}
-                className="bg-white p-4 rounded-2xl border border-amber-100 flex justify-between items-center shadow-sm"
-              >
-                <div>
-                  <p className="font-bold text-sm">{o.nama_pembeli}</p>
-                  <p className="text-xs text-stone-500">{o.nama_produk}</p>
-                  <p className="text-xs text-rose-600 font-semibold mt-0.5">Kurang: {rp(sisa)}</p>
+              <div key={item.id} className="py-2">
+                <div className="grid grid-cols-12 items-baseline gap-1">
+                  <div className="col-span-6 flex items-baseline gap-1.5 min-w-0">
+                    <span className="font-mono text-[10px] shrink-0">{num}</span>
+                    <span className="font-serif text-[14px] leading-tight break-words">
+                      {item.name || 'Produk'}
+                    </span>
+                  </div>
+                  <div className="col-span-2 text-center font-mono text-[11px]">
+                    {Number(item.qty) || 0}
+                  </div>
+                  <div className="col-span-4 text-right font-mono text-[11px] font-medium">
+                    {formatRp(lineTotal)}
+                  </div>
                 </div>
-                <button
-                  onClick={() => lunasiOrder(o)}
-                  className="bg-stone-800 text-white text-xs font-medium px-3.5 py-2 rounded-xl"
-                >
-                  Set Lunas
-                </button>
+
+                <div className="pl-5 mt-0.5 font-sans text-[10px] leading-snug space-y-0.5">
+                  {item.code && (
+                    <p>
+                      <span className="font-mono">Kode:</span> {item.code}
+                    </p>
+                  )}
+                  {item.color && (
+                    <p>
+                      <span className="font-mono">Warna:</span> {item.color}
+                    </p>
+                  )}
+                  {item.note && (
+                    <p>
+                      <span className="font-mono">Catatan:</span> {item.note}
+                    </p>
+                  )}
+                </div>
               </div>
             );
           })}
         </div>
       </section>
-    </div>
-  );
-}
 
-function HppTab({ products, packaging, settings, onRefresh }) {
-  const [filterCat, setFilterCat] = useState('ALL');
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState(null);
-  const [saving, setSaving] = useState(false);
-
-  const [kategori, setKategori] = useState('WEARABLE');
-  const [kodeEdit, setKodeEdit] = useState('');
-  const [namaProduk, setNamaProduk] = useState('');
-  const [namaBenang, setNamaBenang] = useState('');
-  const [selectedPkg, setSelectedPkg] = useState([]);
-  const [biayaKemasanManual, setBiayaKemasanManual] = useState(0);
-  const [biayaBenang, setBiayaBenang] = useState('');
-  const [biayaHardware, setBiayaHardware] = useState('');
-  const [biayaAksesoris, setBiayaAksesoris] = useState('');
-  const [biayaRing, setBiayaRing] = useState('');
-  const [biayaLain, setBiayaLain] = useState('');
-  const [hargaJual, setHargaJual] = useState('');
-
-  const totalKemasan =
-    selectedPkg.length > 0
-      ? selectedPkg.reduce((sum, id) => {
-          const item = packaging.find((p) => p.id === id);
-          return sum + (item ? Number(item.harga) : 0);
-        }, 0)
-      : Number(biayaKemasanManual || 0);
-
-  const calcTotalHpp =
-    totalKemasan +
-    Number(biayaBenang || 0) +
-    Number(biayaHardware || 0) +
-    Number(biayaAksesoris || 0) +
-    Number(biayaRing || 0) +
-    Number(biayaLain || 0);
-
-  const generateNextCode = (cat) => {
-    const prefix = cat === 'WEARABLE' ? 'WR-' : 'AK-';
-    const count = products.filter((p) => p.kategori === cat).length + 1;
-    return `${prefix}${String(count).padStart(3, '0')}`;
-  };
-
-  const resetForm = () => {
-    setEditingId(null);
-    setKodeEdit('');
-    setKategori('WEARABLE');
-    setNamaProduk('');
-    setNamaBenang('');
-    setSelectedPkg([]);
-    setBiayaKemasanManual(0);
-    setBiayaBenang('');
-    setBiayaHardware('');
-    setBiayaAksesoris('');
-    setBiayaRing('');
-    setBiayaLain('');
-    setHargaJual('');
-  };
-
-  const handleStartEdit = (p) => {
-    setEditingId(p.id);
-    setKodeEdit(p.kode_produk);
-    setKategori(p.kategori || 'WEARABLE');
-    setNamaProduk(p.nama_produk || '');
-    setNamaBenang(p.nama_benang || '');
-    setSelectedPkg([]);
-    setBiayaKemasanManual(Number(p.biaya_kemasan || 0));
-    setBiayaBenang(String(p.biaya_benang || ''));
-    setBiayaHardware(String(p.biaya_hardware || ''));
-    setBiayaAksesoris(String(p.biaya_aksesoris || ''));
-    setBiayaRing(String(p.biaya_ring || ''));
-    setBiayaLain(String(p.biaya_lain || ''));
-    setHargaJual(String(p.harga_jual || ''));
-    setShowForm(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleDeleteProduct = async (id, nama) => {
-    if (!window.confirm(`Yakin ingin menghapus produk "${nama}" dari Katalog HPP?`)) return;
-    try {
-      await sbFetch(`products?id=eq.${id}`, { method: 'DELETE' });
-      onRefresh();
-    } catch (err) {
-      alert('Gagal menghapus produk:\n' + (err.message || err));
-    }
-  };
-
-  const handleSaveProduct = async (e) => {
-    e.preventDefault();
-    if (!namaProduk.trim()) {
-      alert('Nama produk wajib diisi!');
-      return;
-    }
-    setSaving(true);
-    try {
-      const payload = {
-        kode_produk: editingId ? kodeEdit : generateNextCode(kategori),
-        kategori,
-        nama_produk: namaProduk.trim(),
-        nama_benang: namaBenang.trim(),
-        biaya_kemasan: totalKemasan,
-        biaya_benang: Number(biayaBenang || 0),
-        biaya_hardware: Number(biayaHardware || 0),
-        biaya_aksesoris: Number(biayaAksesoris || 0),
-        biaya_ring: Number(biayaRing || 0),
-        biaya_lain: Number(biayaLain || 0),
-        harga_jual: Number(hargaJual || 0),
-      };
-
-      if (editingId) {
-        await sbFetch(`products?id=eq.${editingId}`, {
-          method: 'PATCH',
-          body: JSON.stringify(payload),
-        });
-      } else {
-        await sbFetch('products', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-      }
-
-      setShowForm(false);
-      resetForm();
-      onRefresh();
-    } catch (err) {
-      alert('Gagal menyimpan produk:\n' + (err.message || err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const filtered = products.filter((p) => filterCat === 'ALL' || p.kategori === filterCat);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div className="flex gap-1.5 bg-stone-200/70 p-1 rounded-xl text-xs font-medium">
-          {['ALL', 'WEARABLE', 'AKSESORI'].map((c) => (
-            <button
-              key={c}
-              onClick={() => setFilterCat(c)}
-              className={`px-3 md:px-4 py-1.5 rounded-lg ${
-                filterCat === c ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-600'
-              }`}
-            >
-              {c === 'ALL' ? 'Semua' : c}
-            </button>
-          ))}
+      {/* 5. Subtotal, diskon, ongkir, total tagihan, dibayar, sisa tagihan */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[11px] space-y-1">
+        <div className="flex justify-between gap-2">
+          <span>SUBTOTAL</span>
+          <span>{formatRp(totals.subtotal)}</span>
         </div>
-        <button
-          onClick={() => {
-            if (showForm) {
-              setShowForm(false);
-              resetForm();
-            } else {
-              resetForm();
-              setShowForm(true);
-            }
-          }}
-          className="bg-rose-500 text-white text-xs md:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm"
-        >
-          {showForm ? 'Tutup Form' : '+ Produk Baru'}
-        </button>
-      </div>
 
-      {showForm && (
-        <form
-          onSubmit={handleSaveProduct}
-          className="bg-white p-5 rounded-2xl border border-rose-200 space-y-3 shadow-sm"
-        >
-          <div className="flex justify-between items-center">
-            <h3 className="font-bold text-sm md:text-base text-rose-700">
-              {editingId ? 'Edit Produk & HPP' : 'Tambah Produk & Hitung HPP'}
-            </h3>
-            <span className="text-xs font-mono bg-rose-50 text-rose-600 px-2.5 py-0.5 rounded">
-              Kode: {editingId ? kodeEdit : generateNextCode(kategori)}
-            </span>
+        {totals.discount > 0 && (
+          <div className="flex justify-between gap-2">
+            <span>DISKON</span>
+            <span>-{formatRp(totals.discount)}</span>
           </div>
+        )}
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div>
-              <label className="text-[11px] text-stone-500">Kategori</label>
-              <select
-                value={kategori}
-                onChange={(e) => setKategori(e.target.value)}
-                className="w-full border rounded-xl p-2 text-xs mt-0.5"
-              >
-                <option value="WEARABLE">WEARABLE (Tas/Baju)</option>
-                <option value="AKSESORI">AKSESORI (Ganci/Boneka)</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] text-stone-500">Nama Produk *</label>
-              <input
-                required
-                value={namaProduk}
-                onChange={(e) => setNamaProduk(e.target.value)}
-                placeholder="Contoh: Daisy Bag"
-                className="w-full border rounded-xl p-2 text-xs mt-0.5"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-stone-500">Jenis Benang yang Dipakai</label>
-              <input
-                value={namaBenang}
-                onChange={(e) => setNamaBenang(e.target.value)}
-                placeholder="Milk cotton, messy yarn..."
-                className="w-full border rounded-xl p-2 text-xs mt-0.5"
-              />
-            </div>
+        {totals.shipping > 0 && (
+          <div className="flex justify-between gap-2">
+            <span>ONGKIR</span>
+            <span>{formatRp(totals.shipping)}</span>
           </div>
+        )}
 
-          <div className="bg-amber-50/70 p-3.5 rounded-xl border border-amber-100">
-            <div className="flex justify-between text-xs font-semibold text-amber-900 mb-2">
-              <span>Checklist Kemasan</span>
-              <span>Total: {rp(totalKemasan)}</span>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-              {packaging.map((pkg) => {
-                const checked = selectedPkg.includes(pkg.id);
-                return (
-                  <label
-                    key={pkg.id}
-                    className="flex items-center gap-1.5 text-[11px] bg-white p-2 rounded-lg border border-amber-100 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setSelectedPkg(
-                          checked
-                            ? selectedPkg.filter((i) => i !== pkg.id)
-                            : [...selectedPkg, pkg.id]
-                        )
-                      }
-                    />
-                    <span className="truncate flex-1">{pkg.nama}</span>
-                    <span className="text-stone-400">{pkg.harga / 1000}k</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+        <div className="flex justify-between gap-2 pt-1 border-t border-dotted border-[#1F4E85] text-[12px] font-bold">
+          <span>TOTAL TAGIHAN</span>
+          <span>{formatRp(totals.total)}</span>
+        </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-            <div><label className="text-[11px] text-stone-500">Biaya Benang (Rp)</label><input type="number" value={biayaBenang} onChange={(e) => setBiayaBenang(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
-            <div><label className="text-[11px] text-stone-500">{kategori === 'WEARABLE' ? 'Magnet (Rp)' : 'Gantungan Kunci (Rp)'}</label><input type="number" value={biayaHardware} onChange={(e) => setBiayaHardware(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
-            <div><label className="text-[11px] text-stone-500">{kategori === 'WEARABLE' ? 'Pouch / Puring (Rp)' : 'Aksesori Tambahan (Rp)'}</label><input type="number" value={biayaAksesoris} onChange={(e) => setBiayaAksesoris(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
-            <div><label className="text-[11px] text-stone-500">{kategori === 'WEARABLE' ? 'Ring D (Rp)' : 'Jump Ring (Rp)'}</label><input type="number" value={biayaRing} onChange={(e) => setBiayaRing(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
-            <div><label className="text-[11px] text-stone-500">Bahan Lain-lain (Rp)</label><input type="number" value={biayaLain} onChange={(e) => setBiayaLain(e.target.value)} className="w-full border rounded-xl p-2 text-xs mt-0.5" /></div>
-            <div><label className="text-[11px] text-rose-600 font-semibold">Harga Jual (Rp)</label><input type="number" required value={hargaJual} onChange={(e) => setHargaJual(e.target.value)} className="w-full border border-rose-300 rounded-xl p-2 text-xs mt-0.5" /></div>
-          </div>
+        <div className="flex justify-between gap-2">
+          <span className="truncate">
+            DIBAYAR ({order.paymentMethod || 'Transfer'})
+          </span>
+          <span className="shrink-0">{formatRp(totals.paid)}</span>
+        </div>
 
-          <div className="bg-stone-900 text-white p-3.5 rounded-xl flex justify-between items-center text-xs">
-            <div>
-              <p className="text-stone-400">Total HPP: <b className="text-white">{rp(calcTotalHpp)}</b></p>
-              <p className="text-emerald-400 mt-0.5">Estimasi Margin: <b>{rp(Number(hargaJual || 0) - calcTotalHpp)}</b></p>
-            </div>
-            <div className="flex gap-2">
-              {editingId && (
-                <button type="button" onClick={() => { setShowForm(false); resetForm(); }} className="bg-stone-700 px-3 py-2 rounded-xl font-bold">Batal</button>
-              )}
-              <button type="submit" disabled={saving} className="bg-rose-500 px-5 py-2 rounded-xl font-bold disabled:opacity-50">
-                {saving ? 'Menyimpan...' : editingId ? 'Update' : 'Simpan'}
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
+        <div className="flex justify-between gap-2 font-semibold">
+          <span>SISA TAGIHAN</span>
+          <span>{formatRp(totals.remaining)}</span>
+        </div>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {filtered.map((p) => {
-          const totalHpp =
-            Number(p.biaya_kemasan) +
-            Number(p.biaya_benang) +
-            Number(p.biaya_hardware) +
-            Number(p.biaya_aksesoris) +
-            Number(p.biaya_ring) +
-            Number(p.biaya_lain);
-          const margin = Number(p.harga_jual) - totalHpp;
-          const marginPct = p.harga_jual > 0 ? ((margin / p.harga_jual) * 100).toFixed(1) : '0.0';
-          const gaji = margin > 0 ? margin * (settings.gaji_diri_persen / 100) : 0;
-          const brand = margin > 0 ? margin * (settings.brand_persen / 100) : 0;
+      {/* 6. Status pembayaran dan pengerjaan */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[11px] space-y-0.5">
+        <div className="flex justify-between gap-2">
+          <span>PEMBAYARAN</span>
+          <span className="font-bold">{isPaid ? 'Lunas' : 'Belum Lunas'}</span>
+        </div>
+        <div className="flex justify-between gap-2">
+          <span>PENGERJAAN</span>
+          <span className="font-medium">{order.workStatus || '-'}</span>
+        </div>
+      </section>
 
-          return (
-            <div key={p.id} className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm flex flex-col justify-between">
-              <div>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">{p.kode_produk}</span>
-                    <h3 className="font-bold text-sm mt-1">{p.nama_produk}</h3>
-                    {p.nama_benang && <p className="text-[11px] text-stone-400 mt-0.5">Benang: {p.nama_benang}</p>}
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-sm text-rose-600">{rp(p.harga_jual)}</p>
-                    <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">Margin {marginPct}%</span>
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-stone-100 text-[11px]">
-                  <div><p className="text-stone-400">Total HPP</p><p className="font-semibold">{rp(totalHpp)}</p></div>
-                  <div><p className="text-stone-400">Gaji ({settings.gaji_diri_persen}%)</p><p className="font-semibold text-rose-600">{rp(gaji)}</p></div>
-                  <div><p className="text-stone-400">Brand ({settings.brand_persen}%)</p><p className="font-semibold text-amber-700">{rp(brand)}</p></div>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 mt-3 pt-2 border-t border-stone-100">
-                <button onClick={() => handleStartEdit(p)} className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium">✏️ Edit</button>
-                <button onClick={() => handleDeleteProduct(p.id, p.nama_produk)} className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium">🗑️ Hapus</button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+      {/* 7. Nomor struk */}
+      <section className="py-2 border-b border-dotted border-[#1F4E85] font-mono text-[11px] flex justify-between gap-2">
+        <span>NO. STRUK</span>
+        <span className="font-bold">{order.receiptNumber || '-'}</span>
+      </section>
+
+      {/* 8. Ucapan terima kasih di tengah bawah */}
+      <footer className="pt-3 text-center font-sans text-[11px] leading-snug">
+        Terima kasih telah mendukung karya rajut zoraa.star
+      </footer>
+    </article>
   );
 }
 
-function TransaksiTab({ orders, expenses, products, onRefresh }) {
-  const [subTab, setSubTab] = useState('order');
-  const [showOrderForm, setShowOrderForm] = useState(false);
-  const [editingOrderId, setEditingOrderId] = useState(null);
-  const [editingExpId, setEditingExpId] = useState(null);
-  const [selectedOrderDetail, setSelectedOrderDetail] = useState(null);
-  const [paidStampBroken, setPaidStampBroken] = useState(false);
-  const [savingOrder, setSavingOrder] = useState(false);
-  const [savingExp, setSavingExp] = useState(false);
+export default function App() {
+  const [order, setOrder] = useState(INITIAL_ORDER);
+  const [downloading, setDownloading] = useState(false);
+  const receiptRef = useRef(null);
 
-  const [isCustom, setIsCustom] = useState(false);
-  const [selectedCode, setSelectedCode] = useState('');
-  const [namaProduk, setNamaProduk] = useState('');
-  const [hppSatuan, setHppSatuan] = useState(0);
-  const [hargaSatuan, setHargaSatuan] = useState(0);
-  const [jumlah, setJumlah] = useState(1);
-  const [namaPembeli, setNamaPembeli] = useState('');
-  const [asalNegara, setAsalNegara] = useState('Indonesia');
-  const [noWa, setNoWa] = useState('');
-  const [alamat, setAlamat] = useState('');
-  const [warna, setWarna] = useState('');
-  const [noteCustom, setNoteCustom] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('Transfer BCA');
-  const [potongan, setPotongan] = useState(0);
-  const [ongkosBantu, setOngkosBantu] = useState(0);
-  const [uangMasuk, setUangMasuk] = useState(0);
-  const [statusPelunasan, setStatusPelunasan] = useState('DP');
-  const [statusPengerjaan, setStatusPengerjaan] = useState('Belum Dikerjakan');
-  const [tanggalPemesanan, setTanggalPemesanan] = useState(todayStr());
-  const [tanggalSelesai, setTanggalSelesai] = useState('');
+  const totals = useMemo(() => {
+    const subtotal = order.items.reduce(
+      (sum, item) => sum + (Number(item.qty) || 0) * (Number(item.price) || 0),
+      0
+    );
+    const discount = Math.max(0, Number(order.discount) || 0);
+    const shipping = Math.max(0, Number(order.shippingCost) || 0);
+    const total = Math.max(0, subtotal - discount + shipping);
+    const paid = Math.max(0, Number(order.paidAmount) || 0);
+    const remaining = Math.max(0, total - paid);
+    return { subtotal, discount, shipping, total, paid, remaining };
+  }, [order]);
 
-  const [expTipe, setExpTipe] = useState('BAHAN_BAKU');
-  const [expNama, setExpNama] = useState('');
-  const [expWarna, setExpWarna] = useState('');
-  const [expQty, setExpQty] = useState(1);
-  const [expNominal, setExpNominal] = useState('');
-
-  const resetOrderForm = () => {
-    setEditingOrderId(null);
-    setIsCustom(false);
-    setSelectedCode('');
-    setNamaProduk('');
-    setHppSatuan(0);
-    setHargaSatuan(0);
-    setJumlah(1);
-    setNamaPembeli('');
-    setAsalNegara('Indonesia');
-    setNoWa('');
-    setAlamat('');
-    setWarna('');
-    setNoteCustom('');
-    setPaymentMethod('Transfer BCA');
-    setPotongan(0);
-    setOngkosBantu(0);
-    setUangMasuk(0);
-    setStatusPelunasan('DP');
-    setStatusPengerjaan('Belum Dikerjakan');
-    setTanggalPemesanan(todayStr());
-    setTanggalSelesai('');
+  const updateField = (key, value) => {
+    setOrder((prev) => ({ ...prev, [key]: value }));
   };
 
-  const resetExpForm = () => {
-    setEditingExpId(null);
-    setExpTipe('BAHAN_BAKU');
-    setExpNama('');
-    setExpWarna('');
-    setExpQty(1);
-    setExpNominal('');
+  const updateItem = (id, key, value) => {
+    setOrder((prev) => ({
+      ...prev,
+      items: prev.items.map((item) => (item.id === id ? { ...item, [key]: value } : item)),
+    }));
   };
 
-  const handleSelectProduct = (code) => {
-    setSelectedCode(code);
-    const found = products.find((p) => p.kode_produk === code);
-    if (found) {
-      const hpp =
-        Number(found.biaya_kemasan) +
-        Number(found.biaya_benang) +
-        Number(found.biaya_hardware) +
-        Number(found.biaya_aksesoris) +
-        Number(found.biaya_ring) +
-        Number(found.biaya_lain);
-      setNamaProduk(found.nama_produk);
-      setHppSatuan(hpp);
-      setHargaSatuan(Number(found.harga_jual));
-    }
+  const addItem = () => {
+    setOrder((prev) => ({
+      ...prev,
+      items: [
+        ...prev.items,
+        {
+          id: Date.now(),
+          name: '',
+          code: '',
+          color: '',
+          note: '',
+          qty: 1,
+          price: 0,
+        },
+      ],
+    }));
   };
 
-  const handleStartEditOrder = (o) => {
-    setEditingOrderId(o.id);
-    setIsCustom(!!o.is_custom || o.kode_produk === 'CUSTOM');
-    setSelectedCode(o.kode_produk || '');
-    setNamaProduk(o.nama_produk || '');
-    setHppSatuan(Number(o.hpp_satuan || 0));
-    setHargaSatuan(Number(o.harga_satuan || 0));
-    setJumlah(Number(o.jumlah || 1));
-    setNamaPembeli(o.nama_pembeli || '');
-    setAsalNegara(o.asal_negara || 'Indonesia');
-    setNoWa(o.no_wa || '');
-    setAlamat(o.alamat || '');
-    setWarna(o.warna || '');
-    setNoteCustom(o.note_custom || '');
-    setPaymentMethod(o.payment_method || 'Transfer BCA');
-    setPotongan(Number(o.potongan || 0));
-    setOngkosBantu(Number(o.ongkos_jasa_bantu || 0));
-    setUangMasuk(Number(o.uang_masuk || 0));
-    setStatusPelunasan(o.status_pelunasan || 'DP');
-    setStatusPengerjaan(o.status_pengerjaan || 'Belum Dikerjakan');
-    setTanggalPemesanan(o.tanggal_pemesanan || todayStr());
-    setTanggalSelesai(o.tanggal_selesai || '');
-    setSubTab('order');
-    setShowOrderForm(true);
-    setSelectedOrderDetail(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSaveOrder = async (e) => {
-    e.preventDefault();
-    setSavingOrder(true);
-    try {
-      const finalTanggalSelesai =
-        statusPengerjaan === 'Selesai' ? tanggalSelesai || todayStr() : tanggalSelesai || null;
-
-      const payload = {
-        nama_pembeli: namaPembeli,
-        asal_negara: asalNegara,
-        no_wa: noWa,
-        alamat,
-        kode_produk: isCustom ? 'CUSTOM' : selectedCode,
-        nama_produk: namaProduk,
-        is_custom: isCustom,
-        hpp_satuan: Number(hppSatuan || 0),
-        harga_satuan: Number(hargaSatuan || 0),
-        jumlah: Number(jumlah || 1),
-        warna,
-        note_custom: noteCustom,
-        payment_method: paymentMethod,
-        potongan: Number(potongan || 0),
-        ongkos_jasa_bantu: Number(ongkosBantu || 0),
-        uang_masuk: Number(uangMasuk || 0),
-        status_pelunasan: statusPelunasan,
-        status_pengerjaan: statusPengerjaan,
-        tanggal_pemesanan: tanggalPemesanan || todayStr(),
-        tanggal_selesai: finalTanggalSelesai,
+  const removeItem = (id) => {
+    setOrder((prev) => {
+      if (prev.items.length <= 1) return prev;
+      return {
+        ...prev,
+        items: prev.items.filter((item) => item.id !== id),
       };
-
-      if (editingOrderId) {
-        await sbFetch(`orders?id=eq.${editingOrderId}`, { method: 'PATCH', body: JSON.stringify(payload) });
-      } else {
-        await sbFetch('orders', { method: 'POST', body: JSON.stringify(payload) });
-      }
-      setShowOrderForm(false);
-      resetOrderForm();
-      onRefresh();
-    } catch (err) {
-      alert('Gagal menyimpan orderan:\n' + (err.message || err));
-    } finally {
-      setSavingOrder(false);
-    }
+    });
   };
 
-  const handleQuickStatus = async (id, nextStatus) => {
+  const handleDownloadPng = async () => {
+    if (!receiptRef.current) return;
+    setDownloading(true);
     try {
-      const newTanggalSelesai = nextStatus === 'Selesai' ? todayStr() : null;
-      await sbFetch(`orders?id=eq.${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status_pengerjaan: nextStatus, tanggal_selesai: newTanggalSelesai }),
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+      const html2canvas = await loadHtml2Canvas();
+      const canvas = await html2canvas(receiptRef.current, {
+        scale: 4,
+        backgroundColor: '#FFFFFF',
+        useCORS: true,
+        logging: false,
       });
-      setSelectedOrderDetail((prev) =>
-        prev && prev.id === id ? { ...prev, status_pengerjaan: nextStatus, tanggal_selesai: newTanggalSelesai } : prev
-      );
-      onRefresh();
+      const url = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${order.receiptNumber || 'struk-zora-star'}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     } catch (err) {
-      alert('Gagal mengubah status pengerjaan:\n' + (err.message || err));
-    }
-  };
-
-  const handleDeleteOrder = async (id, nama) => {
-    if (!window.confirm(`Yakin ingin menghapus orderan "${nama}"?`)) return;
-    try {
-      await sbFetch(`orders?id=eq.${id}`, { method: 'DELETE' });
-      if (selectedOrderDetail && selectedOrderDetail.id === id) setSelectedOrderDetail(null);
-      onRefresh();
-    } catch (err) {
-      alert('Gagal menghapus orderan:\n' + (err.message || err));
-    }
-  };
-
-  const handleStartEditExpense = (ex) => {
-    setEditingExpId(ex.id);
-    setExpTipe(ex.tipe || 'BAHAN_BAKU');
-    setExpNama(ex.nama_item || '');
-    setExpWarna(ex.detail_warna_kode || '');
-    setExpQty(Number(ex.jumlah_satuan || 1));
-    setExpNominal(String(ex.nominal || ''));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSaveExpense = async (e) => {
-    e.preventDefault();
-    setSavingExp(true);
-    try {
-      const payload = {
-        tipe: expTipe,
-        nama_item: expNama,
-        detail_warna_kode: expWarna,
-        jumlah_satuan: Number(expQty || 1),
-        nominal: Number(expNominal || 0),
-      };
-      if (editingExpId) {
-        await sbFetch(`expenses?id=eq.${editingExpId}`, { method: 'PATCH', body: JSON.stringify(payload) });
-      } else {
-        await sbFetch('expenses', { method: 'POST', body: JSON.stringify(payload) });
-      }
-      resetExpForm();
-      onRefresh();
-    } catch (err) {
-      alert('Gagal menyimpan pengeluaran:\n' + (err.message || err));
+      alert('Gagal mengunduh PNG: ' + (err.message || err));
     } finally {
-      setSavingExp(false);
+      setDownloading(false);
     }
   };
 
-  const handleDeleteExpense = async (id, nama) => {
-    if (!window.confirm(`Yakin ingin menghapus pengeluaran "${nama}"?`)) return;
-    try {
-      await sbFetch(`expenses?id=eq.${id}`, { method: 'DELETE' });
-      onRefresh();
-    } catch (err) {
-      alert('Gagal menghapus pengeluaran:\n' + (err.message || err));
-    }
+  const handlePrint = () => {
+    window.print();
   };
 
-  const openOrderDetail = (order) => {
-    setPaidStampBroken(false);
-    setSelectedOrderDetail(order);
-  };
+  const isPaid = totals.remaining <= 0 && totals.total > 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2 bg-stone-200/70 p-1 rounded-xl text-xs md:text-sm font-semibold print:hidden">
-        <button onClick={() => setSubTab('order')} className={`flex-1 py-2.5 rounded-lg ${subTab === 'order' ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-600'}`}>
-          Catatan Penjualan ({orders.length})
-        </button>
-        <button onClick={() => setSubTab('expense')} className={`flex-1 py-2.5 rounded-lg ${subTab === 'expense' ? 'bg-white text-rose-600 shadow-sm' : 'text-stone-600'}`}>
-          Pengeluaran & Benang ({expenses.length})
-        </button>
-      </div>
+    <div className="min-h-screen bg-[#F3F6FA] text-[#1F4E85]">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;700&family=Young+Serif&display=swap');
 
-      {subTab === 'order' ? (
-        <div className="space-y-3.5 print:hidden">
-          <button
-            onClick={() => {
-              if (showOrderForm) { setShowOrderForm(false); resetOrderForm(); }
-              else { resetOrderForm(); setShowOrderForm(true); }
-            }}
-            className="w-full bg-rose-500 text-white text-xs md:text-sm font-bold py-3 rounded-xl shadow-sm"
-          >
-            {showOrderForm ? 'Tutup Form Orderan' : '+ Catat Orderan Baru'}
-          </button>
+        .font-brand { font-family: 'Grandstander', cursive, sans-serif; }
+        .font-serif { font-family: 'Young Serif', Georgia, serif; }
+        .font-sans { font-family: 'Inter', system-ui, sans-serif; }
+        .font-mono { font-family: 'Roboto Mono', monospace; }
 
-          {showOrderForm && (
-            <form onSubmit={handleSaveOrder} className="bg-white p-5 rounded-2xl border border-rose-200 space-y-3 text-xs">
-              <div className="flex items-center justify-between bg-stone-50 p-2.5 rounded-xl">
-                <span className="font-semibold">{editingOrderId ? 'Edit Orderan:' : 'Tipe Pesanan:'}</span>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setIsCustom(false)} className={`px-3 py-1 rounded-lg ${!isCustom ? 'bg-rose-500 text-white' : 'bg-white border'}`}>Katalog</button>
-                  <button type="button" onClick={() => { setIsCustom(true); setSelectedCode('CUSTOM'); setNamaProduk(''); setHppSatuan(0); }} className={`px-3 py-1 rounded-lg ${isCustom ? 'bg-rose-500 text-white' : 'bg-white border'}`}>Custom Order</button>
-                </div>
-              </div>
+        @media print {
+          @page {
+            size: 80mm auto;
+            margin: 0;
+          }
+          html, body {
+            width: 80mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #FFFFFF !important;
+          }
+          body * {
+            visibility: hidden !important;
+          }
+          #zora-receipt-80mm,
+          #zora-receipt-80mm * {
+            visibility: visible !important;
+          }
+          #zora-receipt-80mm {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 80mm !important;
+            min-width: 80mm !important;
+            max-width: 80mm !important;
+            padding: 4mm 3mm !important;
+            margin: 0 !important;
+            background: #FFFFFF !important;
+            color: #1F4E85 !important;
+            box-shadow: none !important;
+            border: none !important;
+            transform: none !important;
+          }
+        }
+      `}</style>
 
-              {!isCustom ? (
-                <div>
-                  <label className="text-stone-500">Pilih Produk Katalog *</label>
-                  <select required value={selectedCode} onChange={(e) => handleSelectProduct(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5">
-                    <option value="">-- Pilih Kode Produk --</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.kode_produk}>{p.kode_produk} — {p.nama_produk}</option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label className="text-stone-500">Nama Produk Custom *</label>
-                  <input required value={namaProduk} onChange={(e) => setNamaProduk(e.target.value)} placeholder="Contoh: Tas Custom Bunga" className="w-full border rounded-xl p-2 mt-0.5" />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div><label className="text-stone-500">Nama Pembeli *</label><input required value={namaPembeli} onChange={(e) => setNamaPembeli(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Asal Negara</label><input value={asalNegara} onChange={(e) => setAsalNegara(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">No. WhatsApp</label><input value={noWa} onChange={(e) => setNoWa(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Warna / Motif</label><input value={warna} onChange={(e) => setWarna(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div><label className="text-stone-500">Alamat Pengiriman</label><input value={alamat} onChange={(e) => setAlamat(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Note Custom</label><input value={noteCustom} onChange={(e) => setNoteCustom(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div><label className="text-stone-500">HPP Satuan</label><input type="number" value={hppSatuan} onChange={(e) => setHppSatuan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Harga Jual</label><input type="number" value={hargaSatuan} onChange={(e) => setHargaSatuan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Jumlah</label><input type="number" min="1" value={jumlah} onChange={(e) => setJumlah(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Potongan / Diskon</label><input type="number" value={potongan} onChange={(e) => setPotongan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Ongkos Jasa Bantu</label><input type="number" value={ongkosBantu} onChange={(e) => setOngkosBantu(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Uang Masuk / DP</label><input type="number" value={uangMasuk} onChange={(e) => setUangMasuk(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div>
-                  <label className="text-stone-500">Status Bayar</label>
-                  <select value={statusPelunasan} onChange={(e) => setStatusPelunasan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5">
-                    <option value="DP">DP</option>
-                    <option value="Lunas">Lunas</option>
-                  </select>
-                </div>
-                <div><label className="text-stone-500">Metode Pembayaran</label><input value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div><label className="text-stone-500">Tanggal Pemesanan</label><input type="date" value={tanggalPemesanan} onChange={(e) => setTanggalPemesanan(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div><label className="text-stone-500">Tanggal Selesai</label><input type="date" value={tanggalSelesai} onChange={(e) => setTanggalSelesai(e.target.value)} className="w-full border rounded-xl p-2 mt-0.5" /></div>
-                <div>
-                  <label className="text-stone-600 font-semibold">Status Pengerjaan</label>
-                  <select value={statusPengerjaan} onChange={(e) => setStatusPengerjaan(e.target.value)} className="w-full border border-rose-200 bg-rose-50/40 rounded-xl p-2 mt-0.5 font-medium">
-                    <option value="Belum Dikerjakan">1. Belum Dikerjakan</option>
-                    <option value="Proses Pengerjaan">2. Sedang Dikerjakan</option>
-                    <option value="Selesai">3. Sudah Selesai</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                {editingOrderId && (
-                  <button type="button" onClick={() => { setShowOrderForm(false); resetOrderForm(); }} className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl">Batal</button>
-                )}
-                <button type="submit" disabled={savingOrder} className="flex-1 bg-rose-500 text-white font-bold py-2.5 rounded-xl disabled:opacity-50">
-                  {savingOrder ? 'Menyimpan...' : editingOrderId ? 'Update Orderan' : 'Simpan Orderan'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {orders.map((o) => {
-              const total = Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
-              return (
-                <div key={o.id} onClick={() => openOrderDetail(o)} className="bg-white p-4 rounded-2xl border border-stone-100 text-xs cursor-pointer hover:border-rose-200 transition shadow-sm">
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <p className="font-bold text-sm text-stone-800">{o.nama_pembeli} — {o.nama_produk} ({o.jumlah}x)</p>
-                      <p className="text-stone-500 mt-0.5">
-                        {o.tanggal_pemesanan || '-'} • {o.payment_method} • {o.status_pelunasan} •{' '}
-                        <span className={`font-semibold ${o.status_pengerjaan === 'Selesai' ? 'text-emerald-600' : o.status_pengerjaan === 'Proses Pengerjaan' ? 'text-amber-600' : 'text-rose-600'}`}>
-                          {o.status_pengerjaan}
-                        </span>
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold text-sm text-rose-600">{rp(total)}</p>
-                      <p className="text-stone-400">Masuk: {rp(o.uang_masuk)}</p>
-                    </div>
-                  </div>
-                  <div className="flex justify-end gap-1.5 mt-3 pt-2.5 border-t border-stone-100">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); openOrderDetail(o); }} className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-lg font-medium">👁️ Detail & Struk</button>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); handleStartEditOrder(o); }} className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium">✏️ Edit</button>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); handleDeleteOrder(o.id, `${o.nama_pembeli} (${o.nama_produk})`); }} className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium">🗑️ Hapus</button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4 print:hidden">
-          <form onSubmit={handleSaveExpense} className="bg-white p-5 rounded-2xl border border-stone-200 space-y-3 text-xs">
-            <h3 className="font-bold text-sm text-stone-700">{editingExpId ? 'Edit Pengeluaran' : 'Catat Pengeluaran / Beli Benang'}</h3>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
-              <select value={expTipe} onChange={(e) => setExpTipe(e.target.value)} className="border rounded-xl p-2">
-                <option value="BAHAN_BAKU">Bahan Baku / Benang</option>
-                <option value="KEMASAN">Kemasan</option>
-                <option value="OPERASIONAL">Operasional / Lainnya</option>
-              </select>
-              <input required placeholder="Nama Item" value={expNama} onChange={(e) => setExpNama(e.target.value)} className="border rounded-xl p-2" />
-              <input placeholder="Warna / Kode" value={expWarna} onChange={(e) => setExpWarna(e.target.value)} className="border rounded-xl p-2" />
-              <input type="number" min="1" placeholder="Jumlah" value={expQty} onChange={(e) => setExpQty(e.target.value)} className="border rounded-xl p-2" />
-              <input type="number" required placeholder="Total Nominal (Rp)" value={expNominal} onChange={(e) => setExpNominal(e.target.value)} className="border rounded-xl p-2 col-span-2 md:col-span-1" />
+      <div className="max-w-5xl mx-auto px-3 py-5 md:px-6 md:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Form Input (terpisah dari struk) */}
+        <section className="lg:col-span-7 bg-white border border-[#1F4E85]/20 p-4 md:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dotted border-[#1F4E85]/40 pb-3">
+            <div>
+              <h2 className="font-brand text-xl">Editor Struk ZORA STAR</h2>
+              <p className="font-sans text-xs text-[#1F4E85]/75">
+                Status otomatis:{' '}
+                <strong className="font-mono">{isPaid ? 'Lunas' : 'Belum Lunas'}</strong>
+              </p>
             </div>
-            <div className="flex gap-2">
-              {editingExpId && <button type="button" onClick={resetExpForm} className="flex-1 bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl">Batal</button>}
-              <button type="submit" disabled={savingExp} className="flex-1 bg-stone-800 text-white font-bold py-2.5 rounded-xl disabled:opacity-50">
-                {savingExp ? 'Menyimpan...' : editingExpId ? 'Update Pengeluaran' : 'Simpan Pengeluaran'}
+            <div className="flex gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={handleDownloadPng}
+                disabled={downloading}
+                className="flex-1 sm:flex-initial bg-[#1F4E85] text-white font-mono text-xs px-3.5 py-2 disabled:opacity-50"
+              >
+                {downloading ? 'Menyimpan...' : 'Download PNG'}
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="flex-1 sm:flex-initial border border-[#1F4E85] text-[#1F4E85] font-mono text-xs px-3.5 py-2"
+              >
+                Cetak
               </button>
             </div>
-          </form>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {expenses.map((ex) => (
-              <div key={ex.id} className="bg-white p-4 rounded-2xl border border-stone-100 text-xs flex justify-between items-center gap-2 shadow-sm">
-                <div>
-                  <p className="font-bold text-sm">{ex.nama_item}</p>
-                  <p className="text-stone-500">{ex.tipe} {ex.detail_warna_kode ? `• ${ex.detail_warna_kode}` : ''} ({ex.jumlah_satuan}x)</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Nomor Struk</span>
+              <input
+                value={order.receiptNumber}
+                onChange={(e) => updateField('receiptNumber', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Tanggal Pesan</span>
+              <input
+                type="date"
+                value={order.orderDate}
+                onChange={(e) => updateField('orderDate', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Tanggal Selesai</span>
+              <input
+                type="date"
+                value={order.finishDate}
+                onChange={(e) => updateField('finishDate', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Pembeli</span>
+              <input
+                value={order.buyerName}
+                onChange={(e) => updateField('buyerName', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-sans"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Negara</span>
+              <input
+                value={order.country}
+                onChange={(e) => updateField('country', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-sans"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Nomor WA</span>
+              <input
+                value={order.whatsapp}
+                onChange={(e) => updateField('whatsapp', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Status Pengerjaan</span>
+              <input
+                value={order.workStatus}
+                onChange={(e) => updateField('workStatus', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-sans"
+              />
+            </label>
+          </div>
+
+          <label className="space-y-1 text-xs block">
+            <span className="font-mono text-[11px] block">Alamat</span>
+            <textarea
+              rows={2}
+              value={order.address}
+              onChange={(e) => updateField('address', e.target.value)}
+              className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-sans"
+            />
+          </label>
+
+          {/* Daftar Produk */}
+          <div className="space-y-2.5 pt-2 border-t border-dotted border-[#1F4E85]/40">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs font-bold">Produk ({order.items.length})</span>
+              <button
+                type="button"
+                onClick={addItem}
+                className="border border-[#1F4E85] px-3 py-1 font-mono text-xs"
+              >
+                + Tambah Produk
+              </button>
+            </div>
+
+            {order.items.map((item, idx) => (
+              <div
+                key={item.id}
+                className="border border-[#1F4E85]/25 p-3 space-y-2 text-xs bg-[#FAFBFD]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold">
+                    Produk #{String(idx + 1).padStart(2, '0')}
+                  </span>
+                  {order.items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      className="font-mono text-[11px] underline"
+                    >
+                      Hapus
+                    </button>
+                  )}
                 </div>
-                <div className="flex flex-col items-end gap-1.5">
-                  <p className="font-bold text-sm text-rose-600">{rp(ex.nominal)}</p>
-                  <div className="flex gap-1.5">
-                    <button onClick={() => handleStartEditExpense(ex)} className="text-[10px] text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-lg font-medium">✏️ Edit</button>
-                    <button onClick={() => handleDeleteExpense(ex.id, ex.nama_item)} className="text-[10px] text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-lg font-medium">🗑️ Hapus</button>
-                  </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    placeholder="Nama produk"
+                    value={item.name}
+                    onChange={(e) => updateItem(item.id, 'name', e.target.value)}
+                    className="border border-[#1F4E85]/30 bg-white px-2.5 py-1.5 font-serif sm:col-span-2"
+                  />
+                  <input
+                    placeholder="Kode (mis. WR-004)"
+                    value={item.code}
+                    onChange={(e) => updateItem(item.id, 'code', e.target.value)}
+                    className="border border-[#1F4E85]/30 bg-white px-2.5 py-1.5 font-mono"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <input
+                    placeholder="Warna"
+                    value={item.color}
+                    onChange={(e) => updateItem(item.id, 'color', e.target.value)}
+                    className="border border-[#1F4E85]/30 bg-white px-2.5 py-1.5 font-sans"
+                  />
+                  <input
+                    placeholder="Catatan"
+                    value={item.note}
+                    onChange={(e) => updateItem(item.id, 'note', e.target.value)}
+                    className="border border-[#1F4E85]/30 bg-white px-2.5 py-1.5 font-sans"
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Jumlah"
+                    value={item.qty}
+                    onChange={(e) => updateItem(item.id, 'qty', e.target.value)}
+                    className="border border-[#1F4E85]/30 bg-white px-2.5 py-1.5 font-mono"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Harga satuan"
+                    value={item.price}
+                    onChange={(e) => updateItem(item.id, 'price', e.target.value)}
+                    className="border border-[#1F4E85]/30 bg-white px-2.5 py-1.5 font-mono"
+                  />
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      )}
 
-      {selectedOrderDetail && (
-        <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="struk-print-sheet w-full max-w-[380px] space-y-2.5">
-            <PubblesReceipt
-              order={selectedOrderDetail}
-              paidStampBroken={paidStampBroken}
-              onPaidStampError={() => setPaidStampBroken(true)}
-            />
-
-            <div className="bg-white rounded-2xl p-3 shadow-xl space-y-2 text-xs print:hidden">
-              <div>
-                <p className="text-[10px] font-semibold text-stone-500 mb-1">Ubah Status Pengerjaan:</p>
-                <div className="grid grid-cols-3 gap-1 text-[10px]">
-                  {[
-                    { val: 'Belum Dikerjakan', label: 'Belum' },
-                    { val: 'Proses Pengerjaan', label: 'Dikerjakan' },
-                    { val: 'Selesai', label: 'Selesai' },
-                  ].map((st) => (
-                    <button
-                      key={st.val}
-                      type="button"
-                      onClick={() => handleQuickStatus(selectedOrderDetail.id, st.val)}
-                      className={`py-1.5 rounded-lg font-semibold border transition ${
-                        selectedOrderDetail.status_pengerjaan === st.val
-                          ? 'bg-rose-500 text-white border-rose-500'
-                          : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-                      }`}
-                    >
-                      {st.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-1.5">
-                <button type="button" onClick={() => window.print()} className="flex-1 bg-rose-500 text-white font-bold py-2 rounded-xl">🖨️ Cetak</button>
-                <button type="button" onClick={() => handleStartEditOrder(selectedOrderDetail)} className="bg-stone-100 text-stone-700 font-bold px-3 py-2 rounded-xl">✏️</button>
-                <button type="button" onClick={() => setSelectedOrderDetail(null)} className="bg-stone-800 text-white font-bold px-3 py-2 rounded-xl">Tutup</button>
-              </div>
-            </div>
+          {/* Pembayaran */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t border-dotted border-[#1F4E85]/40">
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Diskon (Rp)</span>
+              <input
+                type="number"
+                min="0"
+                value={order.discount}
+                onChange={(e) => updateField('discount', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Ongkir (Rp)</span>
+              <input
+                type="number"
+                min="0"
+                value={order.shippingCost}
+                onChange={(e) => updateField('shippingCost', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Dibayar (Rp)</span>
+              <input
+                type="number"
+                min="0"
+                value={order.paidAmount}
+                onChange={(e) => updateField('paidAmount', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-mono"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-mono text-[11px] block">Metode Bayar</span>
+              <input
+                value={order.paymentMethod}
+                onChange={(e) => updateField('paymentMethod', e.target.value)}
+                className="w-full border border-[#1F4E85]/30 px-2.5 py-2 font-sans"
+              />
+            </label>
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
-function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
-  const [newGaji, setNewGaji] = useState(settings.gaji_diri_persen);
-  const [modePeriode, setModePeriode] = useState('ALL');
-  const [selectedBulan, setSelectedBulan] = useState(todayStr().slice(0, 7));
-  const [selectedTahun, setSelectedTahun] = useState(todayStr().slice(0, 4));
-
-  const availableMonths = useMemo(() => {
-    const set = new Set([todayStr().slice(0, 7)]);
-    orders.forEach((o) => { if (o.tanggal_pemesanan) set.add(String(o.tanggal_pemesanan).slice(0, 7)); });
-    expenses.forEach((e) => { if (e.tanggal) set.add(String(e.tanggal).slice(0, 7)); });
-    return Array.from(set).sort().reverse();
-  }, [orders, expenses]);
-
-  const availableYears = useMemo(() => {
-    const set = new Set([todayStr().slice(0, 4)]);
-    orders.forEach((o) => { if (o.tanggal_pemesanan) set.add(String(o.tanggal_pemesanan).slice(0, 4)); });
-    expenses.forEach((e) => { if (e.tanggal) set.add(String(e.tanggal).slice(0, 4)); });
-    return Array.from(set).sort().reverse();
-  }, [orders, expenses]);
-
-  const filteredSummary = useMemo(() => {
-    if (modePeriode === 'ALL') return summary;
-    const matchDate = (d) => {
-      if (!d) return false;
-      const s = String(d);
-      return modePeriode === 'BULAN' ? s.startsWith(selectedBulan) : s.startsWith(selectedTahun);
-    };
-    const filteredOrders = orders.filter((o) => matchDate(o.tanggal_pemesanan));
-    const filteredExpenses = expenses.filter((e) => matchDate(e.tanggal));
-
-    let omzet = 0, uangMasuk = 0, gajiDiri = 0, danaBrand = 0, totalHpp = 0;
-    const gPersen = settings.gaji_diri_persen / 100;
-    const bPersen = settings.brand_persen / 100;
-
-    filteredOrders.forEach((o) => {
-      const tagihan = Number(o.harga_satuan) * Number(o.jumlah) - Number(o.potongan || 0);
-      const masuk = Number(o.uang_masuk || 0);
-      const ongkosBantu = Number(o.ongkos_jasa_bantu || 0);
-      const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
-      omzet += tagihan; uangMasuk += masuk; totalHpp += hppTotal;
-      const marginMasuk = masuk - hppTotal - ongkosBantu;
-      if (marginMasuk > 0) { gajiDiri += marginMasuk * gPersen; danaBrand += marginMasuk * bPersen; }
-    });
-
-    const totalPengeluaran = filteredExpenses.reduce((acc, e) => acc + Number(e.nominal || 0), 0);
-    return { omzet, uangMasuk, gajiDiri, danaBrand, totalHpp, totalPengeluaran };
-  }, [modePeriode, selectedBulan, selectedTahun, orders, expenses, settings, summary]);
-
-  const buildRekap = (sliceLen) => {
-    const map = {};
-    const bPersen = settings.brand_persen / 100;
-    orders.forEach((o) => {
-      const key = (o.tanggal_pemesanan || 'Tanpa Tanggal').slice(0, sliceLen);
-      if (!map[key]) map[key] = { uangMasuk: 0, hpp: 0, danaBrand: 0, pengeluaran: 0 };
-      const masuk = Number(o.uang_masuk || 0);
-      const hppTotal = Number(o.hpp_satuan || 0) * Number(o.jumlah);
-      const ongkosBantu = Number(o.ongkos_jasa_bantu || 0);
-      const marginMasuk = masuk - hppTotal - ongkosBantu;
-      map[key].uangMasuk += masuk; map[key].hpp += hppTotal;
-      if (marginMasuk > 0) map[key].danaBrand += marginMasuk * bPersen;
-    });
-    expenses.forEach((e) => {
-      const key = (e.tanggal || 'Tanpa Tanggal').slice(0, sliceLen);
-      if (!map[key]) map[key] = { uangMasuk: 0, hpp: 0, danaBrand: 0, pengeluaran: 0 };
-      map[key].pengeluaran += Number(e.nominal || 0);
-    });
-    return Object.entries(map).sort((a, b) => b[0].localeCompare(a[0])).map(([periode, d]) => ({
-      periode, ...d, sisaGaji: d.uangMasuk - d.hpp - d.danaBrand, sisaKas: d.hpp + d.danaBrand - d.pengeluaran,
-    }));
-  };
-
-  const rekapBulanan = useMemo(() => buildRekap(7), [orders, expenses, settings]);
-  const rekapTahunan = useMemo(() => buildRekap(4), [orders, expenses, settings]);
-
-  const exportBulananExcel = () => {
-    const headers = ['Bulan', 'Uang Masuk', 'Total HPP', 'Dana Brand', 'Pengeluaran', 'Sisa Gaji Diri', 'Sisa Kas Brand'];
-    const rows = rekapBulanan.map((r) => [r.periode, r.uangMasuk, r.hpp, Math.round(r.danaBrand), r.pengeluaran, Math.round(r.sisaGaji), Math.round(r.sisaKas)]);
-    const csvContent = '\uFEFF' + [headers, ...rows].map((row) => row.join(';')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `ZORA-STAR-Rekap-Bulanan-${todayStr()}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const uangMasuk = filteredSummary.uangMasuk;
-  const totalHpp = filteredSummary.totalHpp;
-  const danaBrand = filteredSummary.danaBrand;
-  const totalPengeluaran = filteredSummary.totalPengeluaran;
-  const sisaGajiDiri = uangMasuk - totalHpp - danaBrand;
-  const modalBrandDanHpp = danaBrand + totalHpp;
-  const sisaKasBrand = modalBrandDanHpp - totalPengeluaran;
-
-  return (
-    <div className="space-y-5">
-      <div className="bg-white p-4 rounded-2xl border border-stone-100 flex flex-wrap items-center gap-2.5 text-xs shadow-sm">
-        <span className="font-bold text-stone-700">Periode:</span>
-        {[{ id: 'ALL', label: 'Semua Waktu' }, { id: 'BULAN', label: 'Per Bulan' }, { id: 'TAHUN', label: 'Per Tahun' }].map((m) => (
-          <button key={m.id} type="button" onClick={() => setModePeriode(m.id)} className={`px-3.5 py-1.5 rounded-xl font-semibold ${modePeriode === m.id ? 'bg-rose-500 text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200'}`}>
-            {m.label}
-          </button>
-        ))}
-        {modePeriode === 'BULAN' && (
-          <select value={selectedBulan} onChange={(e) => setSelectedBulan(e.target.value)} className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700">
-            {availableMonths.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        )}
-        {modePeriode === 'TAHUN' && (
-          <select value={selectedTahun} onChange={(e) => setSelectedTahun(e.target.value)} className="border rounded-xl px-3 py-1.5 font-semibold text-stone-700">
-            {availableYears.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-        )}
-        <button type="button" onClick={exportBulananExcel} className="ml-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-1.5 rounded-xl shadow-sm">📥 Export Excel (.csv)</button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-sm shadow-sm">
-          <h3 className="font-bold text-base text-stone-800">Ringkasan Laba Rugi</h3>
-          <div className="flex justify-between"><span className="text-stone-500">Uang Masuk / DP</span><span className="font-bold text-emerald-600">{rp(uangMasuk)}</span></div>
-          <div className="flex justify-between"><span className="text-stone-500">Dikurangi: Total HPP</span><span className="font-semibold text-stone-700">- {rp(totalHpp)}</span></div>
-          <div className="flex justify-between"><span className="text-stone-500">Dikurangi: Dana Brand ({settings.brand_persen}%)</span><span className="font-semibold text-amber-700">- {rp(danaBrand)}</span></div>
-          <div className="flex justify-between border-t pt-3 text-base"><span className="font-bold">Sisa Gaji Diri</span><span className="font-bold text-rose-600">{rp(sisaGajiDiri)}</span></div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-amber-200 space-y-3 text-sm shadow-sm">
-          <h3 className="font-bold text-base text-amber-900">Kas Brand & HPP (Stok)</h3>
-          <div className="flex justify-between"><span className="text-stone-500">Total HPP</span><span className="font-semibold">{rp(totalHpp)}</span></div>
-          <div className="flex justify-between"><span className="text-stone-500">Dana Brand ({settings.brand_persen}%)</span><span className="font-semibold text-amber-700">+ {rp(danaBrand)}</span></div>
-          <div className="flex justify-between border-t pt-2"><span className="text-stone-600 font-medium">Total Kas Modal</span><span className="font-bold">{rp(modalBrandDanHpp)}</span></div>
-          <div className="flex justify-between"><span className="text-stone-500">Dikurangi: Pengeluaran / Stok</span><span className="font-semibold text-rose-600">- {rp(totalPengeluaran)}</span></div>
-          <div className="flex justify-between border-t pt-3 text-base"><span className="font-bold">Sisa Kas Brand & HPP</span><span className={`font-bold ${sisaKasBrand >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{rp(sisaKasBrand)}</span></div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-stone-100 space-y-3 text-xs shadow-sm h-fit">
-          <h3 className="font-bold text-base text-stone-800">Pengaturan Split Margin</h3>
-          <p className="text-stone-500">Saat ini: Gaji Diri <b>{settings.gaji_diri_persen}%</b> : Dana Brand <b>{settings.brand_persen}%</b></p>
-          <div className="flex gap-2 items-center pt-1">
-            <input type="number" min="0" max="100" value={newGaji} onChange={(e) => setNewGaji(Number(e.target.value))} className="border rounded-xl p-2.5 w-24 text-sm" />
-            <button onClick={() => onUpdateSettings(newGaji)} className="bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm">Simpan Split</button>
+          <div className="flex flex-wrap justify-between gap-2 pt-2 border-t border-dotted border-[#1F4E85]/40 font-mono text-xs">
+            <span>Subtotal: {formatRp(totals.subtotal)}</span>
+            <span>Total: {formatRp(totals.total)}</span>
+            <span>Sisa: {formatRp(totals.remaining)}</span>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div className="bg-white p-5 rounded-2xl border border-stone-100 shadow-sm space-y-3">
-        <h3 className="font-bold text-sm md:text-base text-stone-800">📅 Rekap Laba Rugi Per Bulan</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead><tr className="border-b text-stone-500"><th className="py-2 pr-3">Bulan</th><th className="py-2 pr-3">Uang Masuk</th><th className="py-2 pr-3">HPP</th><th className="py-2 pr-3">Dana Brand</th><th className="py-2 pr-3">Pengeluaran</th><th className="py-2 pr-3">Sisa Gaji Diri</th><th className="py-2">Sisa Kas Brand</th></tr></thead>
-            <tbody>
-              {rekapBulanan.map((row) => (
-                <tr key={row.periode} className="border-b last:border-b-0">
-                  <td className="py-2.5 pr-3 font-semibold">{row.periode}</td>
-                  <td className="py-2.5 pr-3 text-emerald-700 font-medium">{rp(row.uangMasuk)}</td>
-                  <td className="py-2.5 pr-3">{rp(row.hpp)}</td>
-                  <td className="py-2.5 pr-3 text-amber-700">{rp(row.danaBrand)}</td>
-                  <td className="py-2.5 pr-3 text-rose-600">{rp(row.pengeluaran)}</td>
-                  <td className="py-2.5 pr-3 font-bold text-rose-600">{rp(row.sisaGaji)}</td>
-                  <td className={`py-2.5 font-bold ${row.sisaKas >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{rp(row.sisaKas)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="bg-white p-5 rounded-2xl border border-stone-100 shadow-sm space-y-3">
-        <h3 className="font-bold text-sm md:text-base text-stone-800">📆 Rekap Laba Rugi Per Tahun</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead><tr className="border-b text-stone-500"><th className="py-2 pr-3">Tahun</th><th className="py-2 pr-3">Uang Masuk</th><th className="py-2 pr-3">HPP</th><th className="py-2 pr-3">Dana Brand</th><th className="py-2 pr-3">Pengeluaran</th><th className="py-2 pr-3">Sisa Gaji Diri</th><th className="py-2">Sisa Kas Brand</th></tr></thead>
-            <tbody>
-              {rekapTahunan.map((row) => (
-                <tr key={row.periode} className="border-b last:border-b-0">
-                  <td className="py-2.5 pr-3 font-semibold">{row.periode}</td>
-                  <td className="py-2.5 pr-3 text-emerald-700 font-medium">{rp(row.uangMasuk)}</td>
-                  <td className="py-2.5 pr-3">{rp(row.hpp)}</td>
-                  <td className="py-2.5 pr-3 text-amber-700">{rp(row.danaBrand)}</td>
-                  <td className="py-2.5 pr-3 text-rose-600">{rp(row.pengeluaran)}</td>
-                  <td className="py-2.5 pr-3 font-bold text-rose-600">{rp(row.sisaGaji)}</td>
-                  <td className={`py-2.5 font-bold ${row.sisaKas >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>{rp(row.sisaKas)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {/* Pratinjau Langsung 80 mm */}
+        <section className="lg:col-span-5 flex flex-col items-center">
+          <p className="font-mono text-[11px] mb-2">Pratinjau Struk (80 mm / 302 px)</p>
+          <div className="overflow-x-auto max-w-full">
+            <ReceiptSheet order={order} totals={totals} receiptRef={receiptRef} />
+          </div>
+        </section>
       </div>
     </div>
   );
