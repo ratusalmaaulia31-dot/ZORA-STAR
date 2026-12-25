@@ -114,71 +114,72 @@ export default function App() {
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
-        .zora-ticket-shell {
+        .pastel-ticket-outer {
           font-family: 'Space Mono', monospace;
-          position: relative;
           background-color: #B8A4DF;
           background-image:
-            linear-gradient(to right, rgba(255, 255, 255, 0.28) 1px, transparent 1px),
-            linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+            linear-gradient(to right, rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 1px, transparent 1px);
           background-size: 12px 12px;
-          border: 2.5px solid #5D829E;
-          border-radius: 20px;
-          padding: 12px;
-          text-transform: uppercase;
+          border: 2px solid #5D829E;
+          border-radius: 18px;
+          padding: 10px;
         }
-        .zora-ticket-yellow-frame {
-          position: relative;
+        .pastel-ticket-yellow-frame {
           background-color: #FFF1B8;
           border: 2px solid #5D829E;
-          border-radius: 14px;
-          padding: 6px;
+          border-radius: 12px;
+          padding: 4px;
         }
-        .zora-ticket-corner-notch {
-          position: absolute;
-          width: 14px;
-          height: 14px;
-          background-color: #B8A4DF;
-          border: 2px solid #5D829E;
-          border-radius: 9999px;
-          z-index: 5;
-        }
-        .zora-ticket-corner-notch.tl { top: -8px; left: -8px; }
-        .zora-ticket-corner-notch.tr { top: -8px; right: -8px; }
-        .zora-ticket-corner-notch.bl { bottom: -8px; left: -8px; }
-        .zora-ticket-corner-notch.br { bottom: -8px; right: -8px; }
-        .zora-ticket-card {
-          position: relative;
+        .pastel-ticket-grid {
+          display: flex;
           border: 1.5px solid #5D829E;
-          border-radius: 10px;
+          border-radius: 9px;
           overflow: hidden;
-          background-color: #F9B5D0;
-          color: #2E4760;
         }
-        .zora-ticket-blue-header {
+        .pastel-ticket-stub {
+          width: 72px;
+          flex-shrink: 0;
           background-color: #BCE3E8;
-          color: #3B607A;
-          border-bottom: 2px dashed #5D829E;
-          padding: 12px 12px 10px;
-          text-align: center;
+          color: #466C84;
+          border-right: 2px dashed #5D829E;
+          padding: 10px 6px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          align-items: center;
         }
-        .zora-ticket-pink-body {
+        .pastel-ticket-vert {
+          writing-mode: vertical-rl;
+          transform: rotate(180deg);
+          letter-spacing: 0.22em;
+          font-weight: 700;
+        }
+        .pastel-ticket-main {
+          flex: 1;
           background-color: #F9B5D0;
-          color: #2E4760;
-          padding: 12px;
+          color: #364F6B;
+          padding: 12px 10px;
+          position: relative;
         }
-        .zora-ticket-ribbon {
+        .pastel-ticket-ribbon {
           background-color: #FFF1B8;
-          color: #3B607A;
+          color: #466C84;
           border: 1.5px solid #5D829E;
-          border-radius: 7px;
-          padding: 5px 8px;
+          border-radius: 8px;
+          padding: 6px 8px;
           text-align: center;
           box-shadow: 0 2px 0 #5D829E;
         }
-        .zora-ticket-yellow-tag {
+        .pastel-ticket-blue-pill {
+          background-color: #BCE3E8;
+          color: #466C84;
+          border: 1.5px solid #5D829E;
+          border-radius: 6px;
+        }
+        .pastel-ticket-yellow-badge {
           background-color: #FFF1B8;
-          color: #3B607A;
+          color: #466C84;
           border: 1.5px solid #5D829E;
           border-radius: 6px;
         }
@@ -1629,77 +1630,72 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Desain Ulang Tiket Pastel Ungu-Biru-Kuning-Pink) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Tiket Pastel Ungu-Pink-Biru-Kuning) */}
       {selectedOrderDetail && (
         <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-          <div className="struk-print-sheet w-full max-w-[362px] space-y-2.5 print:max-w-[78mm]">
-            <div className="zora-ticket-shell shadow-2xl">
-              <div className="zora-ticket-yellow-frame">
-                <span className="zora-ticket-corner-notch tl" aria-hidden="true" />
-                <span className="zora-ticket-corner-notch tr" aria-hidden="true" />
-                <span className="zora-ticket-corner-notch bl" aria-hidden="true" />
-                <span className="zora-ticket-corner-notch br" aria-hidden="true" />
-
-                <div className="zora-ticket-card">
-                  {/* Atas: Biru Pastel (Judul + Tanggal Pemesanan & Selesai) */}
-                  <div className="zora-ticket-blue-header space-y-1">
-                    <p className="font-bold text-xs tracking-wider">✦ ZORAA.STAR RECEIPT ✦</p>
-                    <p className="text-[10px]">
-                      <b>PESAN:</b> {selectedOrderDetail.tanggal_pemesanan || '-'}
-                    </p>
-                    <p className="text-[10px]">
-                      <b>SELESAI:</b> {selectedOrderDetail.tanggal_selesai || '-'}
-                    </p>
+          <div className="struk-print-sheet w-full max-w-[366px] space-y-2.5 print:max-w-[78mm]">
+            <div className="pastel-ticket-outer shadow-2xl">
+              <div className="pastel-ticket-yellow-frame">
+                <div className="pastel-ticket-grid">
+                  {/* Kolom Kiri Biru Pastel ala Stub Tiket */}
+                  <div className="pastel-ticket-stub text-[10px]">
+                    <span className="pastel-ticket-vert text-xs">TICKET</span>
+                    <div className="my-2 space-y-1 text-center leading-tight">
+                      <p className="text-[8px] font-bold">IN</p>
+                      <p className="text-[8px]">{selectedOrderDetail.tanggal_pemesanan || '-'}</p>
+                      <p className="text-[8px] font-bold pt-1">OUT</p>
+                      <p className="text-[8px]">{selectedOrderDetail.tanggal_selesai || '-'}</p>
+                    </div>
+                    <span className="pastel-ticket-vert text-[9px]">ZORAA.STAR</span>
                   </div>
 
-                  {/* Tengah & Bawah: Full Pink Pastel dengan Ribbon Kuning & Sparkle */}
-                  <div className="zora-ticket-pink-body space-y-2.5 text-[10px]">
-                    <div className="zora-ticket-ribbon text-[10px] font-bold">
-                      ✦ {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}X) ✦
+                  {/* Kolom Utama Pink Pastel + Ribbon Kuning */}
+                  <div className="pastel-ticket-main space-y-2.5 text-[10px]">
+                    <div className="pastel-ticket-ribbon">
+                      <p className="font-bold text-[11px] tracking-widest">
+                        ✦ ZORA STAR RECEIPT ✦
+                      </p>
                     </div>
 
-                    <div className="space-y-1 pb-2 border-b border-dashed border-[#5D829E]">
-                      <div className="flex justify-between gap-2">
+                    <div className="pastel-ticket-blue-pill p-2 space-y-1">
+                      <div className="flex justify-between gap-1.5">
                         <span className="font-bold">PEMBELI</span>
-                        <span className="font-bold text-right">
+                        <span className="font-bold text-right truncate">
                           {selectedOrderDetail.nama_pembeli}
                         </span>
                       </div>
-                      <div className="flex justify-between gap-2">
+                      <div className="flex justify-between gap-1.5">
                         <span className="font-bold">NEGARA</span>
                         <span className="text-right">
                           {selectedOrderDetail.asal_negara || 'INDONESIA'}
                         </span>
                       </div>
                       {selectedOrderDetail.no_wa && (
-                        <div className="flex justify-between gap-2">
+                        <div className="flex justify-between gap-1.5">
                           <span className="font-bold">NO. WA</span>
                           <span className="text-right">{selectedOrderDetail.no_wa}</span>
                         </div>
                       )}
                       {selectedOrderDetail.alamat && (
-                        <div className="flex justify-between gap-2">
+                        <div className="flex justify-between gap-1.5">
                           <span className="font-bold shrink-0">ALAMAT</span>
                           <span className="text-right">{selectedOrderDetail.alamat}</span>
                         </div>
                       )}
-                      <div className="flex justify-between gap-2">
-                        <span className="font-bold">KODE</span>
-                        <span className="text-right">
-                          {selectedOrderDetail.kode_produk || 'CUSTOM'}
-                        </span>
-                      </div>
+                    </div>
+
+                    <div className="pastel-ticket-blue-pill p-2 space-y-0.5">
+                      <p className="font-bold text-[11px] leading-snug">
+                        ✦ {selectedOrderDetail.nama_produk} ({selectedOrderDetail.jumlah}X)
+                      </p>
+                      <p className="text-[9px] font-bold opacity-85">
+                        KODE: {selectedOrderDetail.kode_produk || 'CUSTOM'}
+                      </p>
                       {selectedOrderDetail.warna && (
-                        <div className="flex justify-between gap-2">
-                          <span className="font-bold">WARNA</span>
-                          <span className="text-right">{selectedOrderDetail.warna}</span>
-                        </div>
+                        <p className="text-[9px]">WARNA: {selectedOrderDetail.warna}</p>
                       )}
                       {selectedOrderDetail.note_custom && (
-                        <div className="flex justify-between gap-2">
-                          <span className="font-bold shrink-0">CATATAN</span>
-                          <span className="text-right">{selectedOrderDetail.note_custom}</span>
-                        </div>
+                        <p className="text-[9px]">CATATAN: {selectedOrderDetail.note_custom}</p>
                       )}
                     </div>
 
@@ -1711,45 +1707,46 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       const masuk = Number(selectedOrderDetail.uang_masuk || 0);
                       const sisa = Math.max(0, total - masuk);
                       return (
-                        <div className="space-y-1">
-                          <div className="flex justify-between gap-2">
+                        <div className="pastel-ticket-blue-pill p-2 space-y-1">
+                          <div className="flex justify-between gap-1.5">
                             <span>HARGA SATUAN</span>
                             <span>{rp(selectedOrderDetail.harga_satuan)}</span>
                           </div>
-                          <div className="flex justify-between gap-2">
+                          <div className="flex justify-between gap-1.5">
                             <span>SUBTOTAL ({selectedOrderDetail.jumlah}X)</span>
                             <span>{rp(subtotal)}</span>
                           </div>
                           {diskon > 0 && (
-                            <div className="flex justify-between gap-2 text-[#B91C1C] font-bold">
+                            <div className="flex justify-between gap-1.5 text-[#B91C1C] font-bold">
                               <span>POTONGAN</span>
                               <span>- {rp(diskon)}</span>
                             </div>
                           )}
-                          <div className="flex justify-between gap-2 font-bold text-[11px] pt-1 border-t border-[#5D829E]">
-                            <span>TOTAL TAGIHAN</span>
+                          <div className="flex justify-between gap-1.5 font-bold text-[11px] pt-1 border-t border-dashed border-[#5D829E]">
+                            <span>TOTAL</span>
                             <span>{rp(total)}</span>
                           </div>
-                          <div className="flex justify-between gap-2 font-bold text-[#0F766E]">
-                            <span>DIBAYAR ({selectedOrderDetail.payment_method})</span>
+                          <div className="flex justify-between gap-1.5 font-bold text-[#0F766E]">
+                            <span>BAYAR ({selectedOrderDetail.payment_method})</span>
                             <span>{rp(masuk)}</span>
                           </div>
-                          <div className="flex justify-between gap-2 font-bold text-[#B91C1C]">
-                            <span>SISA TAGIHAN</span>
+                          <div className="flex justify-between gap-1.5 font-bold text-[#B91C1C]">
+                            <span>SISA</span>
                             <span>{rp(sisa)}</span>
                           </div>
 
-                          <div className="pt-1.5 border-t border-dashed border-[#5D829E] flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="zora-ticket-yellow-tag px-2 py-0.5 text-[9px] font-bold">
+                          <div className="pt-1.5 flex flex-wrap items-center gap-1.5">
+                            <span className="pastel-ticket-yellow-badge px-2 py-0.5 text-[9px] font-bold">
                               STATUS: {selectedOrderDetail.status_pelunasan}
                             </span>
-                            <span className="text-[9px] font-bold text-[#3B607A]">
-                              ✦ {selectedOrderDetail.status_pengerjaan}
+                            <span className="text-[9px] font-bold">
+                              • {selectedOrderDetail.status_pengerjaan}
                             </span>
                           </div>
 
+                          {/* Stiker PAID di bawah Total & Lunas, sebelum Terima Kasih */}
                           {selectedOrderDetail.status_pelunasan === 'Lunas' && (
-                            <div className="pt-1.5 flex justify-end pr-1 pointer-events-none select-none">
+                            <div className="pt-1.5 flex justify-end pointer-events-none select-none">
                               {!paidStampBroken ? (
                                 <img
                                   src={PAID_STAMP_SRC}
@@ -1770,10 +1767,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       );
                     })()}
 
-                    <div className="pt-2.5 border-t border-dashed border-[#5D829E] text-center">
-                      <p className="text-[9px] font-bold text-[#3B607A] leading-snug">
-                        ✦ TERIMA KASIH TELAH MENDUKUNG DAN MENGADOPSI KARYA RAJUT ZORAA.STAR ✦
-                      </p>
+                    <div className="pastel-ticket-ribbon text-[9px] font-bold">
+                      ★ TERIMA KASIH • ZORA STAR 🧶 ★
                     </div>
                   </div>
                 </div>
