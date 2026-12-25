@@ -1,14 +1,3 @@
-Oke, maaf banget—sekarang baru *nyambung* 100% sama foto kartu yang ini (`IMG_6571.jpeg`). Kita buang total gelombang/biru-kuning sebelumnya dan ganti struknya menjadi **kartu pink pucat (`#F2D8DC`) berbingkai bintang-bintang hitam (`★`) di sekelilingnya**, dengan nuansa *vintage/ID card* yang sama.
-
-### Detail Desain Struk Baru
-
-* **Latar & Bingkai:** Kartu *rounded* pink pucat (`#F2D8DC`) dengan deretan **bintang hitam** (`★`) mengelilingi tepi atas, bawah, kiri, dan kanan.
-* **Tipografi:** Serif klasik bergaya kartu/dokumen (`Times New Roman` / `Georgia` / `Courier Prime` untuk aksen nomor & tanggal) agar terasa seperti kartu di foto.
-* **Isi Struk:** Tetap memuat data pesanan ZORA STAR (header `ZORA STAR RECEIPT`, tanggal pesan & selesai, data pembeli, produk, rincian harga, status bayar, stempel `PAID` jika lunas, dan ucapan terima kasih), plus tombol cetak & ubah status tetap ada di luar kartu saat layar.
-
-Hapus semua isi **`src/App.jsx`**, *copy–paste* kode di bawah ini, lalu **Commit changes**:
-
-```jsx
 import React, { useState, useEffect, useMemo } from 'react';
 
 const SUPABASE_URL = 'https://orjqrywkjtwjofnmfsnx.supabase.co';
@@ -2224,5 +2213,3 @@ function LaporanTab({ orders, expenses, summary, settings, onUpdateSettings }) {
     </div>
   );
 }
-
-```
