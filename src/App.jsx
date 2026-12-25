@@ -1575,7 +1575,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (English Vintage Recipe Card) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Bahasa Indonesia + Stempel di Kanan) */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1601,34 +1601,34 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                           </h2>
                           <span className="text-[#1b4d3e]/70 text-xs">✦</span>
                         </div>
-                        <p className="text-[10px] tracking-[0.2em] uppercase text-[#1b4d3e]/75">
-                          Crochet Studio Order Receipt
+                        <p className="text-[10px] tracking-[0.18em] uppercase text-[#1b4d3e]/75">
+                          Struk Pesanan Rajut
                         </p>
                       </div>
 
                       <div className="bg-[#f3e6e8] px-2.5 py-1.5 grid grid-cols-3 gap-1 text-[10px] text-center border-y border-[#1b4d3e]/20">
                         <div className="border-r border-[#1b4d3e]/25 pr-1">
-                          <span className="text-[#1b4d3e] font-semibold">buyer: </span>
+                          <span className="text-[#1b4d3e] font-semibold">pembeli: </span>
                           <span className="struk-recipe-hand text-[14px] leading-none block truncate">
                             {selectedOrderDetail.nama_pembeli}
                           </span>
                         </div>
                         <div className="border-r border-[#1b4d3e]/25 px-1">
-                          <span className="text-[#1b4d3e] font-semibold">date: </span>
+                          <span className="text-[#1b4d3e] font-semibold">tanggal: </span>
                           <span className="struk-recipe-hand text-[13px] leading-none block">
                             {selectedOrderDetail.tanggal_pemesanan || '-'}
                           </span>
                         </div>
                         <div className="pl-1">
-                          <span className="text-[#1b4d3e] font-semibold">payment: </span>
+                          <span className="text-[#1b4d3e] font-semibold">status: </span>
                           <span className="struk-recipe-hand text-[13px] leading-none block">
-                            {isPaidInFull ? 'Paid in Full' : 'Deposit'}
+                            {isPaidInFull ? 'Lunas' : 'DP'}
                           </span>
                         </div>
                       </div>
 
                       <p className="text-center italic font-semibold text-sm text-[#1b4d3e]">
-                        Order Details:
+                        Rincian Pesanan:
                       </p>
 
                       <div className="text-xs">
@@ -1639,14 +1639,14 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                           <span className="struk-recipe-hand text-[17px]">{rp(subtotal)}</span>
                         </div>
                         <div className="struk-recipe-line flex justify-between items-baseline">
-                          <span className="text-[11px] text-[#1b4d3e]/80">Item Code</span>
+                          <span className="text-[11px] text-[#1b4d3e]/80">Kode Produk</span>
                           <span className="struk-recipe-hand text-[16px]">
                             {selectedOrderDetail.kode_produk || 'CUSTOM'}
                           </span>
                         </div>
                         {selectedOrderDetail.warna && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
-                            <span className="text-[11px] text-[#1b4d3e]/80">Color</span>
+                            <span className="text-[11px] text-[#1b4d3e]/80">Warna</span>
                             <span className="struk-recipe-hand text-[16px]">
                               {selectedOrderDetail.warna}
                             </span>
@@ -1654,7 +1654,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         )}
                         {selectedOrderDetail.note_custom && (
                           <div className="struk-recipe-line flex justify-between items-baseline gap-2">
-                            <span className="text-[11px] text-[#1b4d3e]/80 shrink-0">Notes</span>
+                            <span className="text-[11px] text-[#1b4d3e]/80 shrink-0">Catatan</span>
                             <span className="struk-recipe-hand text-[15px] text-right">
                               {selectedOrderDetail.note_custom}
                             </span>
@@ -1662,7 +1662,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         )}
                         {selectedOrderDetail.asal_negara && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
-                            <span className="text-[11px] text-[#1b4d3e]/80">Country</span>
+                            <span className="text-[11px] text-[#1b4d3e]/80">Negara</span>
                             <span className="struk-recipe-hand text-[16px]">
                               {selectedOrderDetail.asal_negara}
                             </span>
@@ -1670,7 +1670,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         )}
                         {selectedOrderDetail.no_wa && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
-                            <span className="text-[11px] text-[#1b4d3e]/80">Contact</span>
+                            <span className="text-[11px] text-[#1b4d3e]/80">No. WA</span>
                             <span className="struk-recipe-hand text-[16px]">
                               {selectedOrderDetail.no_wa}
                             </span>
@@ -1678,7 +1678,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         )}
                         {selectedOrderDetail.alamat && (
                           <div className="struk-recipe-line flex justify-between items-baseline gap-2">
-                            <span className="text-[11px] text-[#1b4d3e]/80 shrink-0">Address</span>
+                            <span className="text-[11px] text-[#1b4d3e]/80 shrink-0">Alamat</span>
                             <span className="struk-recipe-hand text-[15px] text-right">
                               {selectedOrderDetail.alamat}
                             </span>
@@ -1686,31 +1686,40 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         )}
                         {diskon > 0 && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
-                            <span className="text-[11px] text-[#1b4d3e]/80">Discount</span>
+                            <span className="text-[11px] text-[#1b4d3e]/80">Diskon</span>
                             <span className="struk-recipe-hand text-[16px]">- {rp(diskon)}</span>
                           </div>
                         )}
                         <div className="struk-recipe-line flex justify-between items-baseline font-semibold">
-                          <span className="text-[12px] text-[#1b4d3e]">Total Due</span>
+                          <span className="text-[12px] text-[#1b4d3e]">Total Tagihan</span>
                           <span className="struk-recipe-hand text-[19px] font-bold">{rp(total)}</span>
                         </div>
                         <div className="struk-recipe-line flex justify-between items-baseline">
                           <span className="text-[11px] text-[#1b4d3e]/80">
-                            Paid ({selectedOrderDetail.payment_method})
+                            Dibayar ({selectedOrderDetail.payment_method})
                           </span>
                           <span className="struk-recipe-hand text-[16px]">{rp(masuk)}</span>
                         </div>
                         <div className="struk-recipe-line flex justify-between items-baseline">
-                          <span className="text-[11px] text-[#1b4d3e]/80">Balance Due</span>
+                          <span className="text-[11px] text-[#1b4d3e]/80">Sisa Tagihan</span>
                           <span className="struk-recipe-hand text-[16px]">{rp(sisa)}</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="pt-3 space-y-3">
-                      {isPaidInFull && (
-                        <div className="flex justify-center">
-                          <div className="struk-recipe-stamp w-24 h-24 flex flex-col items-center justify-center text-center p-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[10px] text-[#1b4d3e]/80 leading-relaxed">
+                          <p className="italic">
+                            Selesai: {selectedOrderDetail.tanggal_selesai || '-'}
+                          </p>
+                          <p className="italic">
+                            Proses: {selectedOrderDetail.status_pengerjaan}
+                          </p>
+                        </div>
+
+                        {isPaidInFull && (
+                          <div className="struk-recipe-stamp w-24 h-24 flex flex-col items-center justify-center text-center p-1 shrink-0">
                             <span className="text-[8px] font-bold tracking-widest uppercase">
                               ZORAA.STAR
                             </span>
@@ -1721,16 +1730,12 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                               APPROVED
                             </span>
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
 
-                      <div className="text-center border-t border-[#1b4d3e]/25 pt-2.5 space-y-0.5">
-                        <p className="text-[10px] italic text-[#1b4d3e]/75">
-                          Completed: {selectedOrderDetail.tanggal_selesai || 'In Progress'} · Craft:{' '}
-                          {selectedOrderDetail.status_pengerjaan}
-                        </p>
+                      <div className="text-center border-t border-[#1b4d3e]/25 pt-2">
                         <p className="text-[11px] italic text-[#1b4d3e] font-medium">
-                          Thank you for supporting and adopting ZORAA.STAR crochet pieces.
+                          Terima kasih telah mendukung dan mengadopsi karya rajut ZORAA.STAR.
                         </p>
                       </div>
                     </div>
