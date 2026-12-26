@@ -111,59 +111,50 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
-        /* Kertas kotak-kotak biru-putih ala referensi Goose Market */
-        .struk-gingham-outer {
-          background-color: #eef2f5;
-          background-image:
-            linear-gradient(90deg, rgba(136, 162, 179, 0.34) 50%, transparent 50%),
-            linear-gradient(rgba(136, 162, 179, 0.34) 50%, transparent 50%);
-          background-size: 20px 20px;
-          padding: 12px;
-          position: relative;
+        .guest-check-sheet {
+          background-color: #fbf9f8;
+          color: #d95d8c;
+          font-family: 'Space Mono', monospace;
+          border: 1px solid rgba(217, 93, 140, 0.35);
+          box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
         }
-        .struk-gingham-sheet {
-          background-color: #f6f2ea;
-          color: #3d352e;
-          font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-          border: 1px solid rgba(92, 82, 72, 0.35);
-          padding: 16px 14px 14px;
-          position: relative;
+        .guest-check-display {
+          font-family: 'Oswald', Impact, sans-serif;
+          color: #d95d8c;
+          letter-spacing: 0.04em;
         }
-        .struk-title-serif {
-          font-family: 'Playfair Display', Georgia, serif;
-          color: #2f2822;
+        .guest-check-script {
+          font-family: 'Caveat', cursive;
+          color: #2b7dc4;
         }
-        .struk-script-accent {
-          font-family: 'Alex Brush', cursive;
-          color: #3b322b;
+        .guest-check-grid {
+          border: 1.5px solid #e27da3;
         }
-        .struk-dotted-rule {
-          border-bottom: 1.5px dotted rgba(92, 82, 72, 0.45);
+        .guest-check-cell {
+          border-right: 1.5px solid #e27da3;
         }
-        .struk-solid-rule {
-          border-bottom: 1px solid rgba(92, 82, 72, 0.35);
+        .guest-check-cell:last-child {
+          border-right: none;
         }
-        .struk-circular-stamp {
-          width: 78px;
-          height: 78px;
-          border-radius: 9999px;
-          border: 1.25px solid rgba(92, 82, 72, 0.65);
-          color: #463d35;
-          position: relative;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+        .guest-check-ledger {
+          background-color: #f9d8e5;
+          background-image: repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 23px,
+            rgba(217, 93, 140, 0.45) 23px,
+            rgba(217, 93, 140, 0.45) 24.5px
+          );
+          border: 1.5px solid #e27da3;
+        }
+        .guest-check-stamp {
+          border: 2px solid #2b7dc4;
+          color: #2b7dc4;
           transform: rotate(-10deg);
-          background: rgba(246, 242, 234, 0.72);
-        }
-        .struk-circular-stamp::before {
-          content: '';
-          position: absolute;
-          inset: 4px;
-          border-radius: 9999px;
-          border: 1px dashed rgba(92, 82, 72, 0.45);
+          background: rgba(249, 216, 229, 0.65);
+          box-shadow: inset 0 0 0 1.5px rgba(43, 125, 196, 0.55);
         }
         @media print {
           @page {
@@ -178,11 +169,9 @@ export default function App() {
             max-width: 74mm !important;
             margin: 0 auto !important;
           }
-          .struk-gingham-outer {
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .struk-gingham-sheet {
+          .guest-check-sheet,
+          .guest-check-ledger,
+          .guest-check-stamp {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -1614,7 +1603,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Desain Kertas Biru-Putih Gingham) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Desain Guest Check Retro Pink & Biru) */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1624,177 +1613,190 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         const sisa = Math.max(0, total - masuk);
         const isPaidInFull =
           selectedOrderDetail.status_pelunasan === 'Lunas' || (total > 0 && sisa <= 0);
+        const orderNo = String(selectedOrderDetail.id || '806543').padStart(6, '0');
+        const dateShort = selectedOrderDetail.tanggal_pemesanan
+          ? String(selectedOrderDetail.tanggal_pemesanan).slice(5).replace('-', '/')
+          : '05/10';
 
         return (
           <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
-            <div className="struk-print-sheet w-full max-w-[345px] space-y-2.5 print:max-w-[74mm]">
-              <div className="struk-gingham-outer shadow-2xl">
-                <div className="struk-gingham-sheet space-y-3 min-h-[520px] flex flex-col justify-between">
-                  <div className="space-y-3">
-                    {/* Header editorial ala referensi */}
-                    <div className="text-center space-y-0.5 pb-2 struk-dotted-rule">
-                      <p className="text-[8px] tracking-[0.22em] uppercase text-[#5c5248]/80">
-                        ✦ Crochet Studio &amp; Deli ✦
-                      </p>
-                      <h2 className="struk-title-serif italic text-xl font-semibold tracking-wide">
-                        Zoraa.Star Market
-                      </h2>
-                      <p className="text-[9px] tracking-[0.22em] uppercase text-[#5c5248]/80">
-                        Struk Pesanan
-                      </p>
+            <div className="struk-print-sheet w-full max-w-[350px] space-y-2.5 print:max-w-[74mm]">
+              <div className="guest-check-sheet p-3.5 space-y-2.5">
+                {/* Header Besar */}
+                <div className="text-center leading-none">
+                  <h2 className="guest-check-display text-[42px] font-bold uppercase leading-[0.95]">
+                    GUEST CHECK
+                  </h2>
+                </div>
+
+                {/* Grid Atas */}
+                <div className="guest-check-grid grid grid-cols-12 text-center">
+                  <div className="guest-check-cell col-span-3 py-1 px-1">
+                    <span className="block text-[8px] font-bold uppercase tracking-tight">
+                      DATE
+                    </span>
+                    <span className="guest-check-script text-[16px] leading-none block">
+                      {dateShort}
+                    </span>
+                  </div>
+                  <div className="guest-check-cell col-span-3 py-1 px-1">
+                    <span className="block text-[8px] font-bold uppercase tracking-tight">
+                      STATUS
+                    </span>
+                    <span className="guest-check-script text-[16px] leading-none block">
+                      {isPaidInFull ? 'Lunas' : 'DP'}
+                    </span>
+                  </div>
+                  <div className="guest-check-cell col-span-2 py-1 px-1">
+                    <span className="block text-[8px] font-bold uppercase tracking-tight">
+                      QTY
+                    </span>
+                    <span className="guest-check-script text-[16px] leading-none block">
+                      {selectedOrderDetail.jumlah}x
+                    </span>
+                  </div>
+                  <div className="col-span-4 py-1 px-1 flex items-center justify-center">
+                    <span className="text-[16px] font-bold tracking-tight text-[#d95d8c]">
+                      {orderNo}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Baris Sub-Kode */}
+                <div className="flex items-center justify-between text-[7.5px] font-bold uppercase tracking-tight px-0.5">
+                  <span className="truncate">
+                    ZORAA.STAR • {selectedOrderDetail.kode_produk || 'CUSTOM'}
+                  </span>
+                  <span className="border border-[#2b7dc4] text-[#2b7dc4] rounded-full px-1.5 py-[1px] shrink-0">
+                    {selectedOrderDetail.payment_method}
+                  </span>
+                </div>
+
+                {/* Area Kertas Bergaris Pink + Script Biru + Stempel */}
+                <div className="guest-check-ledger relative p-2.5 space-y-1.5 min-h-[250px] flex flex-col justify-between">
+                  <div className="space-y-1">
+                    <div className="flex items-start justify-between gap-1">
+                      <div className="guest-check-script text-[24px] leading-[1.02] font-bold">
+                        {selectedOrderDetail.nama_pembeli}
+                      </div>
+                      <span className="text-[12px] text-[#2b7dc4] shrink-0">✦✧</span>
                     </div>
 
-                    {/* Meta pembeli, tanggal, status */}
-                    <div className="grid grid-cols-3 gap-1 text-[10px] text-center py-1 struk-solid-rule">
-                      <div className="border-r border-[#5c5248]/25 pr-1">
-                        <span className="uppercase tracking-wider text-[8px] text-[#5c5248]/75 block">
-                          Pembeli
-                        </span>
-                        <span className="font-semibold truncate block">
-                          {selectedOrderDetail.nama_pembeli}
-                        </span>
-                      </div>
-                      <div className="border-r border-[#5c5248]/25 px-1">
-                        <span className="uppercase tracking-wider text-[8px] text-[#5c5248]/75 block">
-                          Tanggal
-                        </span>
-                        <span className="font-medium block">
-                          {selectedOrderDetail.tanggal_pemesanan || '-'}
-                        </span>
-                      </div>
-                      <div className="pl-1">
-                        <span className="uppercase tracking-wider text-[8px] text-[#5c5248]/75 block">
-                          Status
-                        </span>
-                        <span className="font-semibold block">
-                          {isPaidInFull ? 'Lunas' : 'DP'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Judul bagian ala menu/struk */}
-                    <div className="flex items-center justify-between pt-0.5">
-                      <span className="text-[10px] tracking-[0.18em] uppercase font-semibold text-[#463d35]">
-                        Rincian Item
+                    <div className="flex justify-between items-baseline text-[18px] guest-check-script font-bold leading-[1.15]">
+                      <span className="truncate pr-2">
+                        {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
                       </span>
-                      <span className="struk-script-accent text-xl leading-none">
-                        So Good
-                      </span>
+                      <span className="shrink-0">{rp(subtotal)}</span>
                     </div>
 
-                    {/* Daftar rincian */}
-                    <div className="text-xs space-y-1">
-                      <div className="struk-solid-rule pb-1.5 flex justify-between items-baseline">
-                        <span className="font-semibold text-[13px]">
-                          {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
-                        </span>
-                        <span className="font-semibold">{rp(subtotal)}</span>
+                    {selectedOrderDetail.warna && (
+                      <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
+                        <span>Warna: {selectedOrderDetail.warna}</span>
+                        <span>{selectedOrderDetail.asal_negara}</span>
                       </div>
+                    )}
 
-                      <div className="struk-solid-rule py-1 flex justify-between text-[11px]">
-                        <span className="text-[#5c5248]/80">Kode Produk</span>
-                        <span className="font-medium">
-                          {selectedOrderDetail.kode_produk || 'CUSTOM'}
-                        </span>
+                    {selectedOrderDetail.note_custom && (
+                      <div className="text-[15px] guest-check-script leading-[1.1] break-words">
+                        Note: {selectedOrderDetail.note_custom}
                       </div>
+                    )}
 
-                      {selectedOrderDetail.warna && (
-                        <div className="struk-solid-rule py-1 flex justify-between text-[11px]">
-                          <span className="text-[#5c5248]/80">Warna</span>
-                          <span className="font-medium">{selectedOrderDetail.warna}</span>
-                        </div>
-                      )}
-
-                      {selectedOrderDetail.note_custom && (
-                        <div className="struk-solid-rule py-1 flex justify-between gap-2 text-[11px]">
-                          <span className="text-[#5c5248]/80 shrink-0">Catatan</span>
-                          <span className="text-right font-medium">
-                            {selectedOrderDetail.note_custom}
-                          </span>
-                        </div>
-                      )}
-
-                      {selectedOrderDetail.asal_negara && (
-                        <div className="struk-solid-rule py-1 flex justify-between text-[11px]">
-                          <span className="text-[#5c5248]/80">Negara</span>
-                          <span className="font-medium">{selectedOrderDetail.asal_negara}</span>
-                        </div>
-                      )}
-
-                      {selectedOrderDetail.no_wa && (
-                        <div className="struk-solid-rule py-1 flex justify-between text-[11px]">
-                          <span className="text-[#5c5248]/80">No. WA</span>
-                          <span className="font-medium">{selectedOrderDetail.no_wa}</span>
-                        </div>
-                      )}
-
-                      {selectedOrderDetail.alamat && (
-                        <div className="struk-solid-rule py-1 flex justify-between gap-2 text-[11px]">
-                          <span className="text-[#5c5248]/80 shrink-0">Alamat</span>
-                          <span className="text-right font-medium">
-                            {selectedOrderDetail.alamat}
-                          </span>
-                        </div>
-                      )}
-
-                      {diskon > 0 && (
-                        <div className="struk-solid-rule py-1 flex justify-between text-[11px]">
-                          <span className="text-[#5c5248]/80">Diskon</span>
-                          <span className="font-medium">- {rp(diskon)}</span>
-                        </div>
-                      )}
-
-                      <div className="struk-dotted-rule py-1.5 flex justify-between items-baseline text-[13px] font-bold">
-                        <span>Total Tagihan</span>
-                        <span>{rp(total)}</span>
+                    {selectedOrderDetail.no_wa && (
+                      <div className="text-[14px] guest-check-script leading-[1.1]">
+                        WA: {selectedOrderDetail.no_wa}
                       </div>
+                    )}
 
-                      <div className="struk-solid-rule py-1 flex justify-between text-[11px]">
-                        <span className="text-[#5c5248]/80">
-                          Dibayar ({selectedOrderDetail.payment_method})
-                        </span>
-                        <span className="font-medium">{rp(masuk)}</span>
+                    {diskon > 0 && (
+                      <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
+                        <span>Diskon</span>
+                        <span>- {rp(diskon)}</span>
                       </div>
+                    )}
 
-                      <div className="py-1 flex justify-between text-[11px]">
-                        <span className="text-[#5c5248]/80">Sisa Tagihan</span>
-                        <span className="font-semibold">{rp(sisa)}</span>
-                      </div>
+                    <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
+                      <span>Dibayar</span>
+                      <span>{rp(masuk)}</span>
+                    </div>
+
+                    <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
+                      <span>Sisa</span>
+                      <span>{rp(sisa)}</span>
                     </div>
                   </div>
 
-                  {/* Footer + Stempel Melingkar */}
-                  <div className="pt-2 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-[10px] text-[#5c5248]/85 leading-relaxed space-y-0.5">
-                        <p className="italic">
-                          Selesai: {selectedOrderDetail.tanggal_selesai || '-'}
-                        </p>
-                        <p className="italic">
-                          Proses: {selectedOrderDetail.status_pengerjaan}
-                        </p>
-                      </div>
-
-                      <div className="struk-circular-stamp shrink-0">
-                        <div className="text-center leading-tight px-1">
-                          <span className="block text-[7px] font-bold tracking-[0.16em] uppercase">
-                            ZORAA.STAR
-                          </span>
-                          <span className="block text-[8px] font-semibold border-y border-[#463d35]/50 my-0.5 py-0.5 uppercase tracking-wider">
-                            {isPaidInFull ? 'PAID IN FULL' : 'DP / ORDER'}
-                          </span>
-                          <span className="block text-[6.5px] tracking-[0.14em] uppercase">
-                            EST. 2025
-                          </span>
-                        </div>
-                      </div>
+                  {/* Stempel Kotak Biru + Baris TAX/TOTAL + Aksen Ceri */}
+                  <div className="relative pt-3 flex items-end justify-between gap-2">
+                    <div className="guest-check-stamp px-2.5 py-1 text-center leading-tight">
+                      <span className="guest-check-script text-[15px] font-bold block leading-none">
+                        {selectedOrderDetail.alamat || selectedOrderDetail.asal_negara || 'Zoraa.Star'}
+                      </span>
+                      <span className="text-[8px] font-bold uppercase tracking-wider block mt-0.5">
+                        {isPaidInFull ? 'PAID IN FULL' : selectedOrderDetail.status_pengerjaan}
+                      </span>
                     </div>
 
-                    <div className="text-center struk-dotted-rule pt-2 pb-0.5">
-                      <p className="text-[10px] italic text-[#463d35]">
-                        Terima kasih telah mendukung dan mengadopsi karya rajut ZORAA.STAR.
-                      </p>
+                    <div className="w-36 text-right space-y-1 relative">
+                      <div className="flex justify-between items-center text-[9px] font-bold uppercase border-b border-[#e27da3] pb-0.5">
+                        <span>PAID</span>
+                        <span className="guest-check-script text-[15px] leading-none">
+                          {rp(masuk)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-[9px] font-bold uppercase pt-0.5">
+                        <span>TOTAL</span>
+                        <span className="guest-check-script text-[17px] font-bold leading-none">
+                          {rp(total)}
+                        </span>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-3 right-0 text-[15px] text-[#2b7dc4] select-none"
+                      >
+                        🍒
+                      </span>
                     </div>
+                  </div>
+                </div>
+
+                {/* Catatan Bawah */}
+                <p className="guest-check-script text-center text-[17px] leading-none py-0.5">
+                  Terima kasih telah mengadopsi karya ZORAA.STAR!
+                </p>
+
+                {/* Stub Bawah */}
+                <div className="guest-check-grid grid grid-cols-12 text-center">
+                  <div className="guest-check-cell col-span-3 py-1 px-1">
+                    <span className="block text-[8px] font-bold uppercase tracking-tight">
+                      DATE
+                    </span>
+                    <span className="guest-check-script text-[16px] leading-none block">
+                      {dateShort}
+                    </span>
+                  </div>
+                  <div className="guest-check-cell col-span-3 py-1 px-1">
+                    <span className="block text-[8px] font-bold uppercase tracking-tight">
+                      DONE
+                    </span>
+                    <span className="guest-check-script text-[15px] leading-none block">
+                      {selectedOrderDetail.tanggal_selesai
+                        ? String(selectedOrderDetail.tanggal_selesai).slice(5).replace('-', '/')
+                        : '-'}
+                    </span>
+                  </div>
+                  <div className="guest-check-cell col-span-2 py-1 px-1">
+                    <span className="block text-[8px] font-bold uppercase tracking-tight">
+                      PAY
+                    </span>
+                    <span className="guest-check-script text-[15px] leading-none block">
+                      {isPaidInFull ? 'Lunas' : 'DP'}
+                    </span>
+                  </div>
+                  <div className="col-span-4 py-1 px-1 flex items-center justify-center">
+                    <span className="text-[16px] font-bold tracking-tight text-[#d95d8c]">
+                      {orderNo}
+                    </span>
                   </div>
                 </div>
               </div>
