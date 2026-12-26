@@ -111,7 +111,7 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap');
         .struk-recipe-card {
           background-color: #f6f7f2;
           color: #1b4d3e;
@@ -119,7 +119,7 @@ export default function App() {
           position: relative;
         }
         .struk-recipe-hand {
-          font-family: 'Patrick Hand', cursive, sans-serif;
+          font-family: 'Caveat', cursive, sans-serif;
           color: #8f3444;
         }
         .struk-recipe-line {
@@ -1575,7 +1575,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk */}
+      {/* Modal Detail Transaksi & Cetak Struk (Versi Sebelumnya) */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1609,19 +1609,19 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       <div className="bg-[#f3e6e8] px-2.5 py-1.5 grid grid-cols-3 gap-1 text-[10px] text-center border-y border-[#1b4d3e]/20">
                         <div className="border-r border-[#1b4d3e]/25 pr-1">
                           <span className="text-[#1b4d3e] font-semibold">pembeli: </span>
-                          <span className="struk-recipe-hand text-[16px] leading-none block truncate">
+                          <span className="struk-recipe-hand text-[14px] leading-none block truncate">
                             {selectedOrderDetail.nama_pembeli}
                           </span>
                         </div>
                         <div className="border-r border-[#1b4d3e]/25 px-1">
                           <span className="text-[#1b4d3e] font-semibold">tanggal: </span>
-                          <span className="struk-recipe-hand text-[15px] leading-none block">
+                          <span className="struk-recipe-hand text-[13px] leading-none block">
                             {selectedOrderDetail.tanggal_pemesanan || '-'}
                           </span>
                         </div>
                         <div className="pl-1">
                           <span className="text-[#1b4d3e] font-semibold">status: </span>
-                          <span className="struk-recipe-hand text-[15px] leading-none block">
+                          <span className="struk-recipe-hand text-[13px] leading-none block">
                             {isPaidInFull ? 'Lunas' : 'DP'}
                           </span>
                         </div>
