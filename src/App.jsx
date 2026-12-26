@@ -172,11 +172,6 @@ export default function App() {
           border: 1.5px solid #c95b6c;
           border-top: none;
         }
-        .receipt-buyer-purple {
-          font-family: 'Cormorant Garamond', Georgia, serif;
-          font-style: italic;
-          color: #6b46c1;
-        }
         .receipt-product-red {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
@@ -1715,16 +1710,12 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 {/* Baris Sub-judul: RINCIAN ITEM (warna biru) */}
                 <div className="receipt-check-subbar">RINCIAN ITEM</div>
 
-                {/* Area Rincian Bergaris Blush Tipis + Nama Customer Ungu di Atas Produk + Stempel Bulat PAID */}
+                {/* Area Rincian Bergaris Blush Tipis + Nama Customer Merah Senada + Stempel Bulat PAID */}
                 <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between items-baseline border-b border-[#c95b6c]/35 pb-1">
-                      <span className="receipt-buyer-purple text-[11px] font-bold uppercase tracking-wider">
-                        Nama
-                      </span>
-                      <span className="receipt-buyer-purple text-[19px] font-bold leading-tight">
-                        {selectedOrderDetail.nama_pembeli}
-                      </span>
+                    <div className="flex justify-between items-baseline text-[11px]">
+                      <span className="font-medium">Nama</span>
+                      <span className="font-bold">{selectedOrderDetail.nama_pembeli}</span>
                     </div>
 
                     <div className="flex justify-between items-baseline pt-0.5">
