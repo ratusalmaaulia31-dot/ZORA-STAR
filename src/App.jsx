@@ -114,7 +114,7 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
         .receipt-check-card {
-          background-color: #faf8f6;
+          background-color: #f5f2ed;
           color: #b84255;
           font-family: 'Space Mono', monospace;
           border: 1.5px solid rgba(184, 66, 85, 0.45);
@@ -129,7 +129,7 @@ export default function App() {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           border: 1.5px solid #c95b6c;
-          background-color: #fffdfd;
+          background-color: #faf8f5;
         }
         .receipt-check-box {
           border-right: 1.5px solid #c95b6c;
@@ -150,7 +150,7 @@ export default function App() {
           letter-spacing: 0.14em;
           text-transform: uppercase;
           color: #b84255;
-          background-color: #fcf7f8;
+          background-color: #f5f2ed;
         }
         .receipt-check-ledger {
           background-color: #fdf2f5;
@@ -167,10 +167,10 @@ export default function App() {
         .receipt-check-script {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #7a1c2d;
+          color: #b84255;
         }
         .receipt-ledger-text {
-          color: #6b1727;
+          color: #b84255;
         }
         .receipt-blue-stamp {
           width: 84px;
@@ -182,7 +182,7 @@ export default function App() {
           align-items: center;
           justify-content: center;
           transform: rotate(-12deg);
-          background: rgba(255, 255, 255, 0.82);
+          background: rgba(245, 242, 237, 0.85);
           position: relative;
         }
         .receipt-blue-stamp::before {
@@ -195,6 +195,7 @@ export default function App() {
         .receipt-blue-footer {
           color: #154c96;
           border-top: 1.5px solid #c95b6c;
+          background-color: #f5f2ed;
         }
         @media print {
           @page {
@@ -1644,7 +1645,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Revisi Pink Pucat + Kontras Tinggi) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Font Merah + Pink Pucat Bergaris + Broken White) */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1783,7 +1784,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       <p className="font-medium">
                         Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
                       </p>
-                      <p className="text-[13px] font-bold border-t border-[#7a1c2d]/45 pt-1">
+                      <p className="text-[13px] font-bold border-t border-[#c95b6c]/60 pt-1">
                         TOTAL: {rp(total)}
                       </p>
                     </div>
