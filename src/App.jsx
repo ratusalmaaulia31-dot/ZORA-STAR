@@ -1707,39 +1707,16 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </div>
                 </div>
 
-                {/* Baris Sub-judul: RINCIAN ITEM (warna biru) */}
-                <div className="receipt-check-subbar">RINCIAN ITEM</div>
+                {/* Baris Sub-judul: RINCIAN PESANAN (warna biru) */}
+                <div className="receipt-check-subbar">RINCIAN PESANAN</div>
 
-                {/* Area Rincian Bergaris Blush Tipis + Nama Customer Merah Senada + Stempel Bulat PAID */}
+                {/* Area Rincian Bergaris Blush Tipis + Urutan Baru + Stempel Bulat PAID */}
                 <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-baseline text-[11px]">
                       <span className="font-medium">Nama</span>
                       <span className="font-bold">{selectedOrderDetail.nama_pembeli}</span>
                     </div>
-
-                    <div className="flex justify-between items-baseline pt-0.5">
-                      <span className="receipt-product-red text-[21px] font-bold leading-[1.15]">
-                        {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
-                      </span>
-                      <span className="font-bold text-[11px]">{rp(subtotal)}</span>
-                    </div>
-
-                    {selectedOrderDetail.warna && (
-                      <div className="flex justify-between text-[11px]">
-                        <span className="font-medium">Warna</span>
-                        <span className="font-bold">{selectedOrderDetail.warna}</span>
-                      </div>
-                    )}
-
-                    {selectedOrderDetail.note_custom && (
-                      <div className="flex justify-between gap-2 text-[11px]">
-                        <span className="font-medium shrink-0">Catatan</span>
-                        <span className="text-right font-bold">
-                          {selectedOrderDetail.note_custom}
-                        </span>
-                      </div>
-                    )}
 
                     {selectedOrderDetail.asal_negara && (
                       <div className="flex justify-between text-[11px]">
@@ -1760,6 +1737,29 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         <span className="font-medium shrink-0">Alamat</span>
                         <span className="text-right font-bold">
                           {selectedOrderDetail.alamat}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-baseline pt-1 border-t border-[#c95b6c]/35">
+                      <span className="receipt-product-red text-[21px] font-bold leading-[1.15]">
+                        {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
+                      </span>
+                      <span className="font-bold text-[11px]">{rp(subtotal)}</span>
+                    </div>
+
+                    {selectedOrderDetail.warna && (
+                      <div className="flex justify-between text-[11px]">
+                        <span className="font-medium">Warna</span>
+                        <span className="font-bold">{selectedOrderDetail.warna}</span>
+                      </div>
+                    )}
+
+                    {selectedOrderDetail.note_custom && (
+                      <div className="flex justify-between gap-2 text-[11px]">
+                        <span className="font-medium shrink-0">Catatan</span>
+                        <span className="text-right font-bold">
+                          {selectedOrderDetail.note_custom}
                         </span>
                       </div>
                     )}
@@ -1810,7 +1810,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     <div className="text-right space-y-1 text-[11px]">
                       <p className="font-medium">
-                        Pesanan Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
+                        Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
                       </p>
                       <p className="text-[13px] font-bold border-t border-[#c95b6c]/60 pt-1">
                         TOTAL: {rp(total)}
