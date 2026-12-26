@@ -111,50 +111,86 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
-        .guest-check-sheet {
-          background-color: #fbf9f8;
-          color: #d95d8c;
+        .receipt-check-card {
+          background-color: #f6f3ef;
+          color: #b84255;
           font-family: 'Space Mono', monospace;
-          border: 1px solid rgba(217, 93, 140, 0.35);
+          border: 1.5px solid rgba(184, 66, 85, 0.45);
           box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
         }
-        .guest-check-display {
+        .receipt-check-title {
           font-family: 'Oswald', Impact, sans-serif;
-          color: #d95d8c;
-          letter-spacing: 0.04em;
+          color: #b84255;
+          letter-spacing: 0.05em;
         }
-        .guest-check-script {
-          font-family: 'Caveat', cursive;
-          color: #2b7dc4;
+        .receipt-check-boxes {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          border: 1.5px solid #c95b6c;
         }
-        .guest-check-grid {
-          border: 1.5px solid #e27da3;
+        .receipt-check-box {
+          border-right: 1.5px solid #c95b6c;
+          padding: 6px 6px;
+          text-align: center;
         }
-        .guest-check-cell {
-          border-right: 1.5px solid #e27da3;
-        }
-        .guest-check-cell:last-child {
+        .receipt-check-box:last-child {
           border-right: none;
         }
-        .guest-check-ledger {
-          background-color: #f9d8e5;
+        .receipt-check-subbar {
+          border-left: 1.5px solid #c95b6c;
+          border-right: 1.5px solid #c95b6c;
+          border-bottom: 1.5px solid #c95b6c;
+          padding: 4px 8px;
+          text-align: center;
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: #b84255;
+          background-color: #fbf8f5;
+        }
+        .receipt-check-ledger {
+          background-color: #f5d6dc;
           background-image: repeating-linear-gradient(
             to bottom,
             transparent 0px,
-            transparent 23px,
-            rgba(217, 93, 140, 0.45) 23px,
-            rgba(217, 93, 140, 0.45) 24.5px
+            transparent 24px,
+            rgba(184, 66, 85, 0.45) 24px,
+            rgba(184, 66, 85, 0.45) 25.5px
           );
-          border: 1.5px solid #e27da3;
+          border: 1.5px solid #c95b6c;
+          border-top: none;
         }
-        .guest-check-stamp {
-          border: 2px solid #2b7dc4;
-          color: #2b7dc4;
-          transform: rotate(-10deg);
-          background: rgba(249, 216, 229, 0.65);
-          box-shadow: inset 0 0 0 1.5px rgba(43, 125, 196, 0.55);
+        .receipt-check-script {
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-style: italic;
+          color: #8f2d3e;
+        }
+        .receipt-blue-stamp {
+          width: 84px;
+          height: 84px;
+          border-radius: 9999px;
+          border: 2.5px solid #1d63b8;
+          color: #1d63b8;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transform: rotate(-12deg);
+          background: rgba(246, 243, 239, 0.72);
+          position: relative;
+        }
+        .receipt-blue-stamp::before {
+          content: '';
+          position: absolute;
+          inset: 4px;
+          border-radius: 9999px;
+          border: 1.5px dashed rgba(29, 99, 184, 0.75);
+        }
+        .receipt-blue-footer {
+          color: #1d63b8;
+          border-top: 1.5px solid #c95b6c;
         }
         @media print {
           @page {
@@ -169,9 +205,10 @@ export default function App() {
             max-width: 74mm !important;
             margin: 0 auto !important;
           }
-          .guest-check-sheet,
-          .guest-check-ledger,
-          .guest-check-stamp {
+          .receipt-check-card,
+          .receipt-check-ledger,
+          .receipt-blue-stamp,
+          .receipt-blue-footer {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -1603,7 +1640,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Desain Guest Check Retro Pink & Biru) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Revisi Guest Check -> RECEIPT) */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1613,191 +1650,147 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         const sisa = Math.max(0, total - masuk);
         const isPaidInFull =
           selectedOrderDetail.status_pelunasan === 'Lunas' || (total > 0 && sisa <= 0);
-        const orderNo = String(selectedOrderDetail.id || '806543').padStart(6, '0');
-        const dateShort = selectedOrderDetail.tanggal_pemesanan
-          ? String(selectedOrderDetail.tanggal_pemesanan).slice(5).replace('-', '/')
-          : '05/10';
 
         return (
           <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
             <div className="struk-print-sheet w-full max-w-[350px] space-y-2.5 print:max-w-[74mm]">
-              <div className="guest-check-sheet p-3.5 space-y-2.5">
-                {/* Header Besar */}
-                <div className="text-center leading-none">
-                  <h2 className="guest-check-display text-[42px] font-bold uppercase leading-[0.95]">
-                    GUEST CHECK
+              <div className="receipt-check-card p-3.5 space-y-0">
+                {/* Judul RECEIPT + ZORAA.STAR CROCHET STUDIO */}
+                <div className="text-center pb-2">
+                  <h2 className="receipt-check-title text-[46px] font-bold uppercase leading-[0.95]">
+                    RECEIPT
                   </h2>
+                  <p className="text-[10px] font-bold tracking-[0.2em] uppercase mt-1">
+                    ZORAA.STAR CROCHET STUDIO
+                  </p>
                 </div>
 
-                {/* Grid Atas */}
-                <div className="guest-check-grid grid grid-cols-12 text-center">
-                  <div className="guest-check-cell col-span-3 py-1 px-1">
-                    <span className="block text-[8px] font-bold uppercase tracking-tight">
-                      DATE
-                    </span>
-                    <span className="guest-check-script text-[16px] leading-none block">
-                      {dateShort}
+                {/* 3 Kotak: NAMA, TANGGAL, STATUS */}
+                <div className="receipt-check-boxes">
+                  <div className="receipt-check-box">
+                    <span className="block text-[8px] font-bold uppercase">NAMA</span>
+                    <span className="receipt-check-script text-[15px] font-bold block truncate leading-tight mt-0.5">
+                      {selectedOrderDetail.nama_pembeli}
                     </span>
                   </div>
-                  <div className="guest-check-cell col-span-3 py-1 px-1">
-                    <span className="block text-[8px] font-bold uppercase tracking-tight">
-                      STATUS
+                  <div className="receipt-check-box">
+                    <span className="block text-[8px] font-bold uppercase">TANGGAL</span>
+                    <span className="receipt-check-script text-[14px] font-bold block leading-tight mt-0.5">
+                      {selectedOrderDetail.tanggal_pemesanan || '-'}
                     </span>
-                    <span className="guest-check-script text-[16px] leading-none block">
+                  </div>
+                  <div className="receipt-check-box">
+                    <span className="block text-[8px] font-bold uppercase">STATUS</span>
+                    <span className="receipt-check-script text-[15px] font-bold block leading-tight mt-0.5">
                       {isPaidInFull ? 'Lunas' : 'DP'}
                     </span>
                   </div>
-                  <div className="guest-check-cell col-span-2 py-1 px-1">
-                    <span className="block text-[8px] font-bold uppercase tracking-tight">
-                      QTY
-                    </span>
-                    <span className="guest-check-script text-[16px] leading-none block">
-                      {selectedOrderDetail.jumlah}x
-                    </span>
-                  </div>
-                  <div className="col-span-4 py-1 px-1 flex items-center justify-center">
-                    <span className="text-[16px] font-bold tracking-tight text-[#d95d8c]">
-                      {orderNo}
-                    </span>
-                  </div>
                 </div>
 
-                {/* Baris Sub-Kode */}
-                <div className="flex items-center justify-between text-[7.5px] font-bold uppercase tracking-tight px-0.5">
-                  <span className="truncate">
-                    ZORAA.STAR • {selectedOrderDetail.kode_produk || 'CUSTOM'}
-                  </span>
-                  <span className="border border-[#2b7dc4] text-[#2b7dc4] rounded-full px-1.5 py-[1px] shrink-0">
-                    {selectedOrderDetail.payment_method}
-                  </span>
+                {/* Baris Sub-judul */}
+                <div className="receipt-check-subbar">
+                  {selectedOrderDetail.kode_produk || 'CUSTOM'} • {selectedOrderDetail.payment_method}
                 </div>
 
-                {/* Area Kertas Bergaris Pink + Script Biru + Stempel */}
-                <div className="guest-check-ledger relative p-2.5 space-y-1.5 min-h-[250px] flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-start justify-between gap-1">
-                      <div className="guest-check-script text-[24px] leading-[1.02] font-bold">
-                        {selectedOrderDetail.nama_pembeli}
-                      </div>
-                      <span className="text-[12px] text-[#2b7dc4] shrink-0">✦✧</span>
-                    </div>
-
-                    <div className="flex justify-between items-baseline text-[18px] guest-check-script font-bold leading-[1.15]">
-                      <span className="truncate pr-2">
+                {/* Area Rincian Bergaris + Stempel Bulat PAID */}
+                <div className="receipt-check-ledger p-3 min-h-[255px] flex flex-col justify-between space-y-3">
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex justify-between items-baseline">
+                      <span className="receipt-check-script text-[20px] font-bold leading-[1.15]">
                         {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
                       </span>
-                      <span className="shrink-0">{rp(subtotal)}</span>
+                      <span className="font-bold text-[11px]">{rp(subtotal)}</span>
                     </div>
 
                     {selectedOrderDetail.warna && (
-                      <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
-                        <span>Warna: {selectedOrderDetail.warna}</span>
-                        <span>{selectedOrderDetail.asal_negara}</span>
+                      <div className="flex justify-between text-[11px]">
+                        <span className="opacity-75">Warna</span>
+                        <span className="font-semibold">{selectedOrderDetail.warna}</span>
                       </div>
                     )}
 
                     {selectedOrderDetail.note_custom && (
-                      <div className="text-[15px] guest-check-script leading-[1.1] break-words">
-                        Note: {selectedOrderDetail.note_custom}
+                      <div className="flex justify-between gap-2 text-[11px]">
+                        <span className="opacity-75 shrink-0">Catatan</span>
+                        <span className="text-right font-semibold">
+                          {selectedOrderDetail.note_custom}
+                        </span>
+                      </div>
+                    )}
+
+                    {selectedOrderDetail.asal_negara && (
+                      <div className="flex justify-between text-[11px]">
+                        <span className="opacity-75">Negara</span>
+                        <span className="font-semibold">{selectedOrderDetail.asal_negara}</span>
                       </div>
                     )}
 
                     {selectedOrderDetail.no_wa && (
-                      <div className="text-[14px] guest-check-script leading-[1.1]">
-                        WA: {selectedOrderDetail.no_wa}
+                      <div className="flex justify-between text-[11px]">
+                        <span className="opacity-75">No. WA</span>
+                        <span className="font-semibold">{selectedOrderDetail.no_wa}</span>
+                      </div>
+                    )}
+
+                    {selectedOrderDetail.alamat && (
+                      <div className="flex justify-between gap-2 text-[11px]">
+                        <span className="opacity-75 shrink-0">Alamat</span>
+                        <span className="text-right font-semibold">
+                          {selectedOrderDetail.alamat}
+                        </span>
                       </div>
                     )}
 
                     {diskon > 0 && (
-                      <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
-                        <span>Diskon</span>
-                        <span>- {rp(diskon)}</span>
+                      <div className="flex justify-between text-[11px]">
+                        <span className="opacity-75">Diskon</span>
+                        <span className="font-semibold">- {rp(diskon)}</span>
                       </div>
                     )}
 
-                    <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
-                      <span>Dibayar</span>
-                      <span>{rp(masuk)}</span>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="opacity-75">Dibayar</span>
+                      <span className="font-semibold">{rp(masuk)}</span>
                     </div>
 
-                    <div className="flex justify-between text-[15px] guest-check-script leading-[1.1]">
-                      <span>Sisa</span>
-                      <span>{rp(sisa)}</span>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="opacity-75">Sisa Tagihan</span>
+                      <span className="font-bold">{rp(sisa)}</span>
                     </div>
                   </div>
 
-                  {/* Stempel Kotak Biru + Baris TAX/TOTAL + Aksen Ceri */}
-                  <div className="relative pt-3 flex items-end justify-between gap-2">
-                    <div className="guest-check-stamp px-2.5 py-1 text-center leading-tight">
-                      <span className="guest-check-script text-[15px] font-bold block leading-none">
-                        {selectedOrderDetail.alamat || selectedOrderDetail.asal_negara || 'Zoraa.Star'}
-                      </span>
-                      <span className="text-[8px] font-bold uppercase tracking-wider block mt-0.5">
-                        {isPaidInFull ? 'PAID IN FULL' : selectedOrderDetail.status_pengerjaan}
-                      </span>
+                  {/* Stempel Bulat PAID + Ringkasan Total */}
+                  <div className="flex items-end justify-between gap-2 pt-2">
+                    <div className="receipt-blue-stamp shrink-0">
+                      <div className="text-center leading-tight">
+                        <span className="block text-[7px] font-bold tracking-[0.14em] uppercase">
+                          ZORAA.STAR
+                        </span>
+                        <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#1d63b8]/60 my-0.5 px-1">
+                          {isPaidInFull ? 'PAID' : 'DP'}
+                        </span>
+                        <span className="block text-[6.5px] font-bold uppercase">
+                          {selectedOrderDetail.status_pengerjaan === 'Selesai' ? 'DONE' : 'ORDER'}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="w-36 text-right space-y-1 relative">
-                      <div className="flex justify-between items-center text-[9px] font-bold uppercase border-b border-[#e27da3] pb-0.5">
-                        <span>PAID</span>
-                        <span className="guest-check-script text-[15px] leading-none">
-                          {rp(masuk)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center text-[9px] font-bold uppercase pt-0.5">
-                        <span>TOTAL</span>
-                        <span className="guest-check-script text-[17px] font-bold leading-none">
-                          {rp(total)}
-                        </span>
-                      </div>
-                      <span
-                        aria-hidden="true"
-                        className="absolute -top-3 right-0 text-[15px] text-[#2b7dc4] select-none"
-                      >
-                        🍒
-                      </span>
+                    <div className="text-right space-y-1 text-[11px]">
+                      <p className="opacity-75">
+                        Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
+                      </p>
+                      <p className="text-[13px] font-bold border-t border-[#b84255]/50 pt-1">
+                        TOTAL: {rp(total)}
+                      </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Catatan Bawah */}
-                <p className="guest-check-script text-center text-[17px] leading-none py-0.5">
-                  Terima kasih telah mengadopsi karya ZORAA.STAR!
-                </p>
-
-                {/* Stub Bawah */}
-                <div className="guest-check-grid grid grid-cols-12 text-center">
-                  <div className="guest-check-cell col-span-3 py-1 px-1">
-                    <span className="block text-[8px] font-bold uppercase tracking-tight">
-                      DATE
-                    </span>
-                    <span className="guest-check-script text-[16px] leading-none block">
-                      {dateShort}
-                    </span>
-                  </div>
-                  <div className="guest-check-cell col-span-3 py-1 px-1">
-                    <span className="block text-[8px] font-bold uppercase tracking-tight">
-                      DONE
-                    </span>
-                    <span className="guest-check-script text-[15px] leading-none block">
-                      {selectedOrderDetail.tanggal_selesai
-                        ? String(selectedOrderDetail.tanggal_selesai).slice(5).replace('-', '/')
-                        : '-'}
-                    </span>
-                  </div>
-                  <div className="guest-check-cell col-span-2 py-1 px-1">
-                    <span className="block text-[8px] font-bold uppercase tracking-tight">
-                      PAY
-                    </span>
-                    <span className="guest-check-script text-[15px] leading-none block">
-                      {isPaidInFull ? 'Lunas' : 'DP'}
-                    </span>
-                  </div>
-                  <div className="col-span-4 py-1 px-1 flex items-center justify-center">
-                    <span className="text-[16px] font-bold tracking-tight text-[#d95d8c]">
-                      {orderNo}
-                    </span>
-                  </div>
+                {/* Tulisan Biru Paling Bawah */}
+                <div className="receipt-blue-footer pt-2.5 mt-2 text-center">
+                  <p className="text-[9.5px] font-bold tracking-[0.08em] uppercase leading-snug">
+                    TERIMAKASIH TELAH MENDUKUNG KARYA RAJUT ZORAA.STAR
+                  </p>
                 </div>
               </div>
 
