@@ -139,13 +139,13 @@ export default function App() {
         .receipt-check-box:last-child {
           border-right: none;
         }
-        .receipt-check-label {
-          color: #b84255;
+        .receipt-check-label-blue {
+          color: #184f9c;
         }
-        .receipt-check-value-blue {
+        .receipt-check-value-red {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #184f9c;
+          color: #b84255;
         }
         .receipt-check-subbar {
           border-left: 1.5px solid #c95b6c;
@@ -155,7 +155,7 @@ export default function App() {
           text-align: center;
           font-size: 9px;
           font-weight: 700;
-          letter-spacing: 0.14em;
+          letter-spacing: 0.16em;
           text-transform: uppercase;
           color: #b84255;
           background-color: #f7f5f2;
@@ -172,10 +172,10 @@ export default function App() {
           border: 1.5px solid #c95b6c;
           border-top: none;
         }
-        .receipt-product-blue {
+        .receipt-product-red {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #184f9c;
+          color: #b84255;
         }
         .receipt-ledger-red {
           color: #b84255;
@@ -200,8 +200,8 @@ export default function App() {
           border-radius: 9999px;
           border: 1.5px dashed rgba(24, 79, 156, 0.8);
         }
-        .receipt-blue-footer {
-          color: #184f9c;
+        .receipt-red-footer {
+          color: #b84255;
           border-top: 1.5px solid #c95b6c;
           background-color: #f7f5f2;
         }
@@ -221,7 +221,7 @@ export default function App() {
           .receipt-check-card,
           .receipt-check-ledger,
           .receipt-blue-stamp,
-          .receipt-blue-footer {
+          .receipt-red-footer {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -1678,38 +1678,42 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </p>
                 </div>
 
-                {/* 3 Kotak: NAMA, TANGGAL, STATUS (nilai biru) */}
+                {/* 3 Kotak: label NAMA, TANGGAL, STATUS biru; isi merah */}
                 <div className="receipt-check-boxes">
                   <div className="receipt-check-box">
-                    <span className="receipt-check-label block text-[8px] font-bold uppercase">NAMA</span>
-                    <span className="receipt-check-value-blue text-[16px] font-bold block truncate leading-tight mt-0.5">
+                    <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
+                      NAMA
+                    </span>
+                    <span className="receipt-check-value-red text-[16px] font-bold block truncate leading-tight mt-0.5">
                       {selectedOrderDetail.nama_pembeli}
                     </span>
                   </div>
                   <div className="receipt-check-box">
-                    <span className="receipt-check-label block text-[8px] font-bold uppercase">TANGGAL</span>
-                    <span className="receipt-check-value-blue text-[14px] font-bold block leading-tight mt-0.5">
+                    <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
+                      TANGGAL
+                    </span>
+                    <span className="receipt-check-value-red text-[14px] font-bold block leading-tight mt-0.5">
                       {selectedOrderDetail.tanggal_pemesanan || '-'}
                     </span>
                   </div>
                   <div className="receipt-check-box">
-                    <span className="receipt-check-label block text-[8px] font-bold uppercase">STATUS</span>
-                    <span className="receipt-check-value-blue text-[16px] font-bold block leading-tight mt-0.5">
+                    <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
+                      STATUS
+                    </span>
+                    <span className="receipt-check-value-red text-[16px] font-bold block leading-tight mt-0.5">
                       {isPaidInFull ? 'Lunas' : 'DP'}
                     </span>
                   </div>
                 </div>
 
-                {/* Baris Sub-judul */}
-                <div className="receipt-check-subbar">
-                  {selectedOrderDetail.kode_produk || 'CUSTOM'} • {selectedOrderDetail.payment_method}
-                </div>
+                {/* Baris Sub-judul: RINCIAN ITEM */}
+                <div className="receipt-check-subbar">RINCIAN ITEM</div>
 
-                {/* Area Rincian Bergaris Blush Tipis + Produk Biru + Stempel Bulat PAID */}
+                {/* Area Rincian Bergaris Blush Tipis + Produk Merah + Stempel Bulat PAID */}
                 <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-baseline">
-                      <span className="receipt-product-blue text-[21px] font-bold leading-[1.15]">
+                      <span className="receipt-product-red text-[21px] font-bold leading-[1.15]">
                         {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
                       </span>
                       <span className="font-bold text-[11px]">{rp(subtotal)}</span>
@@ -1799,8 +1803,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </div>
                 </div>
 
-                {/* Tulisan Biru Paling Bawah */}
-                <div className="receipt-blue-footer pt-2.5 mt-2 text-center">
+                {/* Tulisan Merah Paling Bawah */}
+                <div className="receipt-red-footer pt-2.5 mt-2 text-center">
                   <p className="text-[9.5px] font-bold tracking-[0.08em] uppercase leading-snug">
                     TERIMAKASIH TELAH MENDUKUNG KARYA RAJUT ZORAA.STAR
                   </p>
