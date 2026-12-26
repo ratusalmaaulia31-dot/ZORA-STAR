@@ -114,7 +114,7 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
         .receipt-check-card {
-          background-color: #f6f3ef;
+          background-color: #faf8f6;
           color: #b84255;
           font-family: 'Space Mono', monospace;
           border: 1.5px solid rgba(184, 66, 85, 0.45);
@@ -129,6 +129,7 @@ export default function App() {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           border: 1.5px solid #c95b6c;
+          background-color: #fffdfd;
         }
         .receipt-check-box {
           border-right: 1.5px solid #c95b6c;
@@ -149,16 +150,16 @@ export default function App() {
           letter-spacing: 0.14em;
           text-transform: uppercase;
           color: #b84255;
-          background-color: #fbf8f5;
+          background-color: #fcf7f8;
         }
         .receipt-check-ledger {
-          background-color: #f5d6dc;
+          background-color: #fdf2f5;
           background-image: repeating-linear-gradient(
             to bottom,
             transparent 0px,
             transparent 24px,
-            rgba(184, 66, 85, 0.45) 24px,
-            rgba(184, 66, 85, 0.45) 25.5px
+            rgba(201, 91, 108, 0.25) 24px,
+            rgba(201, 91, 108, 0.25) 25.2px
           );
           border: 1.5px solid #c95b6c;
           border-top: none;
@@ -166,19 +167,22 @@ export default function App() {
         .receipt-check-script {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #8f2d3e;
+          color: #7a1c2d;
+        }
+        .receipt-ledger-text {
+          color: #6b1727;
         }
         .receipt-blue-stamp {
           width: 84px;
           height: 84px;
           border-radius: 9999px;
-          border: 2.5px solid #1d63b8;
-          color: #1d63b8;
+          border: 2.5px solid #154c96;
+          color: #154c96;
           display: flex;
           align-items: center;
           justify-content: center;
           transform: rotate(-12deg);
-          background: rgba(246, 243, 239, 0.72);
+          background: rgba(255, 255, 255, 0.82);
           position: relative;
         }
         .receipt-blue-stamp::before {
@@ -186,10 +190,10 @@ export default function App() {
           position: absolute;
           inset: 4px;
           border-radius: 9999px;
-          border: 1.5px dashed rgba(29, 99, 184, 0.75);
+          border: 1.5px dashed rgba(21, 76, 150, 0.8);
         }
         .receipt-blue-footer {
-          color: #1d63b8;
+          color: #154c96;
           border-top: 1.5px solid #c95b6c;
         }
         @media print {
@@ -1640,7 +1644,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Revisi Guest Check -> RECEIPT) */}
+      {/* Modal Detail Transaksi & Cetak Struk (Revisi Pink Pucat + Kontras Tinggi) */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1692,8 +1696,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   {selectedOrderDetail.kode_produk || 'CUSTOM'} • {selectedOrderDetail.payment_method}
                 </div>
 
-                {/* Area Rincian Bergaris + Stempel Bulat PAID */}
-                <div className="receipt-check-ledger p-3 min-h-[255px] flex flex-col justify-between space-y-3">
+                {/* Area Rincian Bergaris Pink Pucat + Stempel Bulat PAID */}
+                <div className="receipt-check-ledger receipt-ledger-text p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-baseline">
                       <span className="receipt-check-script text-[20px] font-bold leading-[1.15]">
@@ -1704,15 +1708,15 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     {selectedOrderDetail.warna && (
                       <div className="flex justify-between text-[11px]">
-                        <span className="opacity-75">Warna</span>
-                        <span className="font-semibold">{selectedOrderDetail.warna}</span>
+                        <span className="font-medium">Warna</span>
+                        <span className="font-bold">{selectedOrderDetail.warna}</span>
                       </div>
                     )}
 
                     {selectedOrderDetail.note_custom && (
                       <div className="flex justify-between gap-2 text-[11px]">
-                        <span className="opacity-75 shrink-0">Catatan</span>
-                        <span className="text-right font-semibold">
+                        <span className="font-medium shrink-0">Catatan</span>
+                        <span className="text-right font-bold">
                           {selectedOrderDetail.note_custom}
                         </span>
                       </div>
@@ -1720,22 +1724,22 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     {selectedOrderDetail.asal_negara && (
                       <div className="flex justify-between text-[11px]">
-                        <span className="opacity-75">Negara</span>
-                        <span className="font-semibold">{selectedOrderDetail.asal_negara}</span>
+                        <span className="font-medium">Negara</span>
+                        <span className="font-bold">{selectedOrderDetail.asal_negara}</span>
                       </div>
                     )}
 
                     {selectedOrderDetail.no_wa && (
                       <div className="flex justify-between text-[11px]">
-                        <span className="opacity-75">No. WA</span>
-                        <span className="font-semibold">{selectedOrderDetail.no_wa}</span>
+                        <span className="font-medium">No. WA</span>
+                        <span className="font-bold">{selectedOrderDetail.no_wa}</span>
                       </div>
                     )}
 
                     {selectedOrderDetail.alamat && (
                       <div className="flex justify-between gap-2 text-[11px]">
-                        <span className="opacity-75 shrink-0">Alamat</span>
-                        <span className="text-right font-semibold">
+                        <span className="font-medium shrink-0">Alamat</span>
+                        <span className="text-right font-bold">
                           {selectedOrderDetail.alamat}
                         </span>
                       </div>
@@ -1743,18 +1747,18 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     {diskon > 0 && (
                       <div className="flex justify-between text-[11px]">
-                        <span className="opacity-75">Diskon</span>
-                        <span className="font-semibold">- {rp(diskon)}</span>
+                        <span className="font-medium">Diskon</span>
+                        <span className="font-bold">- {rp(diskon)}</span>
                       </div>
                     )}
 
                     <div className="flex justify-between text-[11px]">
-                      <span className="opacity-75">Dibayar</span>
-                      <span className="font-semibold">{rp(masuk)}</span>
+                      <span className="font-medium">Dibayar</span>
+                      <span className="font-bold">{rp(masuk)}</span>
                     </div>
 
                     <div className="flex justify-between text-[11px]">
-                      <span className="opacity-75">Sisa Tagihan</span>
+                      <span className="font-medium">Sisa Tagihan</span>
                       <span className="font-bold">{rp(sisa)}</span>
                     </div>
                   </div>
@@ -1766,7 +1770,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         <span className="block text-[7px] font-bold tracking-[0.14em] uppercase">
                           ZORAA.STAR
                         </span>
-                        <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#1d63b8]/60 my-0.5 px-1">
+                        <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#154c96]/60 my-0.5 px-1">
                           {isPaidInFull ? 'PAID' : 'DP'}
                         </span>
                         <span className="block text-[6.5px] font-bold uppercase">
@@ -1776,10 +1780,10 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     </div>
 
                     <div className="text-right space-y-1 text-[11px]">
-                      <p className="opacity-75">
+                      <p className="font-medium">
                         Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
                       </p>
-                      <p className="text-[13px] font-bold border-t border-[#b84255]/50 pt-1">
+                      <p className="text-[13px] font-bold border-t border-[#7a1c2d]/45 pt-1">
                         TOTAL: {rp(total)}
                       </p>
                     </div>
