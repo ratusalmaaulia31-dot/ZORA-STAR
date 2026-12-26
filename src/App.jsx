@@ -172,10 +172,10 @@ export default function App() {
           border: 1.5px solid #c95b6c;
           border-top: none;
         }
-        .receipt-buyer-name {
+        .receipt-buyer-purple {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #b84255;
+          color: #6b46c1;
         }
         .receipt-product-red {
           font-family: 'Cormorant Garamond', Georgia, serif;
@@ -205,8 +205,8 @@ export default function App() {
           border-radius: 9999px;
           border: 1.5px dashed rgba(24, 79, 156, 0.8);
         }
-        .receipt-red-footer {
-          color: #b84255;
+        .receipt-blue-footer {
+          color: #184f9c;
           border-top: 1.5px solid #c95b6c;
           background-color: #f7f5f2;
         }
@@ -226,7 +226,7 @@ export default function App() {
           .receipt-check-card,
           .receipt-check-ledger,
           .receipt-blue-stamp,
-          .receipt-red-footer {
+          .receipt-blue-footer {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
           }
@@ -1668,6 +1668,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         const sisa = Math.max(0, total - masuk);
         const isPaidInFull =
           selectedOrderDetail.status_pelunasan === 'Lunas' || (total > 0 && sisa <= 0);
+        const noPesanan = `#${String(selectedOrderDetail.id).padStart(4, '0')}`;
 
         return (
           <div className="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-3 overflow-y-auto print:static print:bg-white print:p-0">
@@ -1683,11 +1684,19 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </p>
                 </div>
 
-                {/* 3 Kotak: TGL PESAN, TGL SELESAI, STATUS (label biru, isi merah) */}
+                {/* 3 Kotak: NO. PESANAN, TGL MASUK, KODE PESANAN */}
                 <div className="receipt-check-boxes">
                   <div className="receipt-check-box">
                     <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
-                      TGL PESAN
+                      NO. PESANAN
+                    </span>
+                    <span className="receipt-check-value-red text-[14px] font-bold block leading-tight mt-0.5">
+                      {noPesanan}
+                    </span>
+                  </div>
+                  <div className="receipt-check-box">
+                    <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
+                      TGL MASUK
                     </span>
                     <span className="receipt-check-value-red text-[13px] font-bold block leading-tight mt-0.5">
                       {selectedOrderDetail.tanggal_pemesanan || '-'}
@@ -1695,18 +1704,10 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </div>
                   <div className="receipt-check-box">
                     <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
-                      TGL SELESAI
+                      KODE PESANAN
                     </span>
-                    <span className="receipt-check-value-red text-[13px] font-bold block leading-tight mt-0.5">
-                      {selectedOrderDetail.tanggal_selesai || '-'}
-                    </span>
-                  </div>
-                  <div className="receipt-check-box">
-                    <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
-                      STATUS
-                    </span>
-                    <span className="receipt-check-value-red text-[15px] font-bold block leading-tight mt-0.5">
-                      {isPaidInFull ? 'Lunas' : 'DP'}
+                    <span className="receipt-check-value-red text-[13px] font-bold block truncate leading-tight mt-0.5">
+                      {selectedOrderDetail.kode_produk || 'CUSTOM'}
                     </span>
                   </div>
                 </div>
@@ -1714,14 +1715,14 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 {/* Baris Sub-judul: RINCIAN ITEM (warna biru) */}
                 <div className="receipt-check-subbar">RINCIAN ITEM</div>
 
-                {/* Area Rincian Bergaris Blush Tipis + Nama Pembeli di Atas Produk + Stempel Bulat PAID */}
+                {/* Area Rincian Bergaris Blush Tipis + Nama Customer Ungu di Atas Produk + Stempel Bulat PAID */}
                 <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-baseline border-b border-[#c95b6c]/35 pb-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider">
+                      <span className="receipt-buyer-purple text-[11px] font-bold uppercase tracking-wider">
                         Nama
                       </span>
-                      <span className="receipt-buyer-name text-[19px] font-bold leading-tight">
+                      <span className="receipt-buyer-purple text-[19px] font-bold leading-tight">
                         {selectedOrderDetail.nama_pembeli}
                       </span>
                     </div>
@@ -1777,6 +1778,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       <span className="font-bold">{selectedOrderDetail.payment_method}</span>
                     </div>
 
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-medium">Status Bayar</span>
+                      <span className="font-bold">{isPaidInFull ? 'Lunas' : 'DP'}</span>
+                    </div>
+
                     {diskon > 0 && (
                       <div className="flex justify-between text-[11px]">
                         <span className="font-medium">Diskon</span>
@@ -1813,7 +1819,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     <div className="text-right space-y-1 text-[11px]">
                       <p className="font-medium">
-                        Kode: <b>{selectedOrderDetail.kode_produk || 'CUSTOM'}</b>
+                        Pesanan Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
                       </p>
                       <p className="text-[13px] font-bold border-t border-[#c95b6c]/60 pt-1">
                         TOTAL: {rp(total)}
@@ -1822,8 +1828,8 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </div>
                 </div>
 
-                {/* Tulisan Merah Paling Bawah */}
-                <div className="receipt-red-footer pt-2.5 mt-2 text-center">
+                {/* Tulisan Biru Paling Bawah */}
+                <div className="receipt-blue-footer pt-2.5 mt-2 text-center">
                   <p className="text-[9.5px] font-bold tracking-[0.08em] uppercase leading-snug">
                     TERIMAKASIH TELAH MENDUKUNG KARYA RAJUT ZORAA.STAR
                   </p>
