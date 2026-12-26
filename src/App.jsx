@@ -114,7 +114,7 @@ export default function App() {
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Oswald:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap');
 
         .receipt-check-card {
-          background-color: #f5f2ed;
+          background-color: #f7f5f2;
           color: #b84255;
           font-family: 'Space Mono', monospace;
           border: 1.5px solid rgba(184, 66, 85, 0.45);
@@ -129,7 +129,7 @@ export default function App() {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
           border: 1.5px solid #c95b6c;
-          background-color: #faf8f5;
+          background-color: #f7f5f2;
         }
         .receipt-check-box {
           border-right: 1.5px solid #c95b6c;
@@ -138,6 +138,14 @@ export default function App() {
         }
         .receipt-check-box:last-child {
           border-right: none;
+        }
+        .receipt-check-label {
+          color: #b84255;
+        }
+        .receipt-check-value-blue {
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-style: italic;
+          color: #184f9c;
         }
         .receipt-check-subbar {
           border-left: 1.5px solid #c95b6c;
@@ -150,39 +158,39 @@ export default function App() {
           letter-spacing: 0.14em;
           text-transform: uppercase;
           color: #b84255;
-          background-color: #f5f2ed;
+          background-color: #f7f5f2;
         }
         .receipt-check-ledger {
-          background-color: #fdf2f5;
+          background-color: #fdf5f7;
           background-image: repeating-linear-gradient(
             to bottom,
             transparent 0px,
             transparent 24px,
-            rgba(201, 91, 108, 0.25) 24px,
-            rgba(201, 91, 108, 0.25) 25.2px
+            rgba(201, 91, 108, 0.22) 24px,
+            rgba(201, 91, 108, 0.22) 25.2px
           );
           border: 1.5px solid #c95b6c;
           border-top: none;
         }
-        .receipt-check-script {
+        .receipt-product-blue {
           font-family: 'Cormorant Garamond', Georgia, serif;
           font-style: italic;
-          color: #b84255;
+          color: #184f9c;
         }
-        .receipt-ledger-text {
+        .receipt-ledger-red {
           color: #b84255;
         }
         .receipt-blue-stamp {
           width: 84px;
           height: 84px;
           border-radius: 9999px;
-          border: 2.5px solid #154c96;
-          color: #154c96;
+          border: 2.5px solid #184f9c;
+          color: #184f9c;
           display: flex;
           align-items: center;
           justify-content: center;
           transform: rotate(-12deg);
-          background: rgba(245, 242, 237, 0.85);
+          background: rgba(247, 245, 242, 0.88);
           position: relative;
         }
         .receipt-blue-stamp::before {
@@ -190,12 +198,12 @@ export default function App() {
           position: absolute;
           inset: 4px;
           border-radius: 9999px;
-          border: 1.5px dashed rgba(21, 76, 150, 0.8);
+          border: 1.5px dashed rgba(24, 79, 156, 0.8);
         }
         .receipt-blue-footer {
-          color: #154c96;
+          color: #184f9c;
           border-top: 1.5px solid #c95b6c;
-          background-color: #f5f2ed;
+          background-color: #f7f5f2;
         }
         @media print {
           @page {
@@ -1645,7 +1653,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
         </div>
       )}
 
-      {/* Modal Detail Transaksi & Cetak Struk (Font Merah + Pink Pucat Bergaris + Broken White) */}
+      {/* Modal Detail Transaksi & Cetak Struk */}
       {selectedOrderDetail && (() => {
         const subtotal =
           Number(selectedOrderDetail.harga_satuan) * Number(selectedOrderDetail.jumlah);
@@ -1670,23 +1678,23 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </p>
                 </div>
 
-                {/* 3 Kotak: NAMA, TANGGAL, STATUS */}
+                {/* 3 Kotak: NAMA, TANGGAL, STATUS (nilai biru) */}
                 <div className="receipt-check-boxes">
                   <div className="receipt-check-box">
-                    <span className="block text-[8px] font-bold uppercase">NAMA</span>
-                    <span className="receipt-check-script text-[15px] font-bold block truncate leading-tight mt-0.5">
+                    <span className="receipt-check-label block text-[8px] font-bold uppercase">NAMA</span>
+                    <span className="receipt-check-value-blue text-[16px] font-bold block truncate leading-tight mt-0.5">
                       {selectedOrderDetail.nama_pembeli}
                     </span>
                   </div>
                   <div className="receipt-check-box">
-                    <span className="block text-[8px] font-bold uppercase">TANGGAL</span>
-                    <span className="receipt-check-script text-[14px] font-bold block leading-tight mt-0.5">
+                    <span className="receipt-check-label block text-[8px] font-bold uppercase">TANGGAL</span>
+                    <span className="receipt-check-value-blue text-[14px] font-bold block leading-tight mt-0.5">
                       {selectedOrderDetail.tanggal_pemesanan || '-'}
                     </span>
                   </div>
                   <div className="receipt-check-box">
-                    <span className="block text-[8px] font-bold uppercase">STATUS</span>
-                    <span className="receipt-check-script text-[15px] font-bold block leading-tight mt-0.5">
+                    <span className="receipt-check-label block text-[8px] font-bold uppercase">STATUS</span>
+                    <span className="receipt-check-value-blue text-[16px] font-bold block leading-tight mt-0.5">
                       {isPaidInFull ? 'Lunas' : 'DP'}
                     </span>
                   </div>
@@ -1697,11 +1705,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   {selectedOrderDetail.kode_produk || 'CUSTOM'} • {selectedOrderDetail.payment_method}
                 </div>
 
-                {/* Area Rincian Bergaris Pink Pucat + Stempel Bulat PAID */}
-                <div className="receipt-check-ledger receipt-ledger-text p-3 min-h-[255px] flex flex-col justify-between space-y-3">
+                {/* Area Rincian Bergaris Blush Tipis + Produk Biru + Stempel Bulat PAID */}
+                <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-baseline">
-                      <span className="receipt-check-script text-[20px] font-bold leading-[1.15]">
+                      <span className="receipt-product-blue text-[21px] font-bold leading-[1.15]">
                         {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
                       </span>
                       <span className="font-bold text-[11px]">{rp(subtotal)}</span>
@@ -1771,7 +1779,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         <span className="block text-[7px] font-bold tracking-[0.14em] uppercase">
                           ZORAA.STAR
                         </span>
-                        <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#154c96]/60 my-0.5 px-1">
+                        <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#184f9c]/60 my-0.5 px-1">
                           {isPaidInFull ? 'PAID' : 'DP'}
                         </span>
                         <span className="block text-[6.5px] font-bold uppercase">
