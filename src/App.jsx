@@ -157,7 +157,7 @@ export default function App() {
           font-weight: 700;
           letter-spacing: 0.16em;
           text-transform: uppercase;
-          color: #b84255;
+          color: #184f9c;
           background-color: #f7f5f2;
         }
         .receipt-check-ledger {
@@ -171,6 +171,11 @@ export default function App() {
           );
           border: 1.5px solid #c95b6c;
           border-top: none;
+        }
+        .receipt-buyer-name {
+          font-family: 'Cormorant Garamond', Georgia, serif;
+          font-style: italic;
+          color: #b84255;
         }
         .receipt-product-red {
           font-family: 'Cormorant Garamond', Georgia, serif;
@@ -1678,41 +1683,50 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                   </p>
                 </div>
 
-                {/* 3 Kotak: label NAMA, TANGGAL, STATUS biru; isi merah */}
+                {/* 3 Kotak: TGL PESAN, TGL SELESAI, STATUS (label biru, isi merah) */}
                 <div className="receipt-check-boxes">
                   <div className="receipt-check-box">
                     <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
-                      NAMA
+                      TGL PESAN
                     </span>
-                    <span className="receipt-check-value-red text-[16px] font-bold block truncate leading-tight mt-0.5">
-                      {selectedOrderDetail.nama_pembeli}
+                    <span className="receipt-check-value-red text-[13px] font-bold block leading-tight mt-0.5">
+                      {selectedOrderDetail.tanggal_pemesanan || '-'}
                     </span>
                   </div>
                   <div className="receipt-check-box">
                     <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
-                      TANGGAL
+                      TGL SELESAI
                     </span>
-                    <span className="receipt-check-value-red text-[14px] font-bold block leading-tight mt-0.5">
-                      {selectedOrderDetail.tanggal_pemesanan || '-'}
+                    <span className="receipt-check-value-red text-[13px] font-bold block leading-tight mt-0.5">
+                      {selectedOrderDetail.tanggal_selesai || '-'}
                     </span>
                   </div>
                   <div className="receipt-check-box">
                     <span className="receipt-check-label-blue block text-[8px] font-bold uppercase">
                       STATUS
                     </span>
-                    <span className="receipt-check-value-red text-[16px] font-bold block leading-tight mt-0.5">
+                    <span className="receipt-check-value-red text-[15px] font-bold block leading-tight mt-0.5">
                       {isPaidInFull ? 'Lunas' : 'DP'}
                     </span>
                   </div>
                 </div>
 
-                {/* Baris Sub-judul: RINCIAN ITEM */}
+                {/* Baris Sub-judul: RINCIAN ITEM (warna biru) */}
                 <div className="receipt-check-subbar">RINCIAN ITEM</div>
 
-                {/* Area Rincian Bergaris Blush Tipis + Produk Merah + Stempel Bulat PAID */}
+                {/* Area Rincian Bergaris Blush Tipis + Nama Pembeli di Atas Produk + Stempel Bulat PAID */}
                 <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between items-baseline">
+                    <div className="flex justify-between items-baseline border-b border-[#c95b6c]/35 pb-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider">
+                        Nama
+                      </span>
+                      <span className="receipt-buyer-name text-[19px] font-bold leading-tight">
+                        {selectedOrderDetail.nama_pembeli}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between items-baseline pt-0.5">
                       <span className="receipt-product-red text-[21px] font-bold leading-[1.15]">
                         {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
                       </span>
@@ -1758,6 +1772,11 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       </div>
                     )}
 
+                    <div className="flex justify-between text-[11px]">
+                      <span className="font-medium">Pembayaran</span>
+                      <span className="font-bold">{selectedOrderDetail.payment_method}</span>
+                    </div>
+
                     {diskon > 0 && (
                       <div className="flex justify-between text-[11px]">
                         <span className="font-medium">Diskon</span>
@@ -1794,7 +1813,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                     <div className="text-right space-y-1 text-[11px]">
                       <p className="font-medium">
-                        Selesai: <b>{selectedOrderDetail.tanggal_selesai || '-'}</b>
+                        Kode: <b>{selectedOrderDetail.kode_produk || 'CUSTOM'}</b>
                       </p>
                       <p className="text-[13px] font-bold border-t border-[#c95b6c]/60 pt-1">
                         TOTAL: {rp(total)}
