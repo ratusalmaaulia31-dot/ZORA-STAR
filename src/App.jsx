@@ -111,7 +111,7 @@ export default function App() {
   return (
     <div className="min-h-screen w-full bg-stone-50 text-stone-800 pb-24">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Homemade+Apple&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&display=swap');
         .struk-recipe-card {
           background-color: #f6f7f2;
           color: #1b4d3e;
@@ -119,7 +119,7 @@ export default function App() {
           position: relative;
         }
         .struk-recipe-hand {
-          font-family: 'Homemade Apple', cursive, sans-serif;
+          font-family: 'Patrick Hand', cursive, sans-serif;
           color: #8f3444;
         }
         .struk-recipe-line {
@@ -1609,19 +1609,19 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                       <div className="bg-[#f3e6e8] px-2.5 py-1.5 grid grid-cols-3 gap-1 text-[10px] text-center border-y border-[#1b4d3e]/20">
                         <div className="border-r border-[#1b4d3e]/25 pr-1">
                           <span className="text-[#1b4d3e] font-semibold">pembeli: </span>
-                          <span className="struk-recipe-hand text-[12px] leading-none block truncate">
+                          <span className="struk-recipe-hand text-[16px] leading-none block truncate">
                             {selectedOrderDetail.nama_pembeli}
                           </span>
                         </div>
                         <div className="border-r border-[#1b4d3e]/25 px-1">
                           <span className="text-[#1b4d3e] font-semibold">tanggal: </span>
-                          <span className="struk-recipe-hand text-[11px] leading-none block">
+                          <span className="struk-recipe-hand text-[15px] leading-none block">
                             {selectedOrderDetail.tanggal_pemesanan || '-'}
                           </span>
                         </div>
                         <div className="pl-1">
                           <span className="text-[#1b4d3e] font-semibold">status: </span>
-                          <span className="struk-recipe-hand text-[11px] leading-none block">
+                          <span className="struk-recipe-hand text-[15px] leading-none block">
                             {isPaidInFull ? 'Lunas' : 'DP'}
                           </span>
                         </div>
@@ -1633,21 +1633,21 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
 
                       <div className="text-xs">
                         <div className="struk-recipe-line flex justify-between items-baseline">
-                          <span className="struk-recipe-hand text-[14px] leading-tight">
+                          <span className="struk-recipe-hand text-[18px] leading-tight">
                             {selectedOrderDetail.jumlah}x {selectedOrderDetail.nama_produk}
                           </span>
-                          <span className="struk-recipe-hand text-[13px]">{rp(subtotal)}</span>
+                          <span className="struk-recipe-hand text-[17px]">{rp(subtotal)}</span>
                         </div>
                         <div className="struk-recipe-line flex justify-between items-baseline">
                           <span className="text-[11px] text-[#1b4d3e]/80">Kode Produk</span>
-                          <span className="struk-recipe-hand text-[12px]">
+                          <span className="struk-recipe-hand text-[16px]">
                             {selectedOrderDetail.kode_produk || 'CUSTOM'}
                           </span>
                         </div>
                         {selectedOrderDetail.warna && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
                             <span className="text-[11px] text-[#1b4d3e]/80">Warna</span>
-                            <span className="struk-recipe-hand text-[12px]">
+                            <span className="struk-recipe-hand text-[16px]">
                               {selectedOrderDetail.warna}
                             </span>
                           </div>
@@ -1655,7 +1655,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {selectedOrderDetail.note_custom && (
                           <div className="struk-recipe-line flex justify-between items-baseline gap-2">
                             <span className="text-[11px] text-[#1b4d3e]/80 shrink-0">Catatan</span>
-                            <span className="struk-recipe-hand text-[11px] text-right">
+                            <span className="struk-recipe-hand text-[15px] text-right">
                               {selectedOrderDetail.note_custom}
                             </span>
                           </div>
@@ -1663,7 +1663,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {selectedOrderDetail.asal_negara && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
                             <span className="text-[11px] text-[#1b4d3e]/80">Negara</span>
-                            <span className="struk-recipe-hand text-[12px]">
+                            <span className="struk-recipe-hand text-[16px]">
                               {selectedOrderDetail.asal_negara}
                             </span>
                           </div>
@@ -1671,7 +1671,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {selectedOrderDetail.no_wa && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
                             <span className="text-[11px] text-[#1b4d3e]/80">No. WA</span>
-                            <span className="struk-recipe-hand text-[12px]">
+                            <span className="struk-recipe-hand text-[16px]">
                               {selectedOrderDetail.no_wa}
                             </span>
                           </div>
@@ -1679,7 +1679,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {selectedOrderDetail.alamat && (
                           <div className="struk-recipe-line flex justify-between items-baseline gap-2">
                             <span className="text-[11px] text-[#1b4d3e]/80 shrink-0">Alamat</span>
-                            <span className="struk-recipe-hand text-[11px] text-right">
+                            <span className="struk-recipe-hand text-[15px] text-right">
                               {selectedOrderDetail.alamat}
                             </span>
                           </div>
@@ -1687,22 +1687,22 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                         {diskon > 0 && (
                           <div className="struk-recipe-line flex justify-between items-baseline">
                             <span className="text-[11px] text-[#1b4d3e]/80">Diskon</span>
-                            <span className="struk-recipe-hand text-[12px]">- {rp(diskon)}</span>
+                            <span className="struk-recipe-hand text-[16px]">- {rp(diskon)}</span>
                           </div>
                         )}
                         <div className="struk-recipe-line flex justify-between items-baseline font-semibold">
                           <span className="text-[12px] text-[#1b4d3e]">Total Tagihan</span>
-                          <span className="struk-recipe-hand text-[14px] font-bold">{rp(total)}</span>
+                          <span className="struk-recipe-hand text-[19px] font-bold">{rp(total)}</span>
                         </div>
                         <div className="struk-recipe-line flex justify-between items-baseline">
                           <span className="text-[11px] text-[#1b4d3e]/80">
                             Dibayar ({selectedOrderDetail.payment_method})
                           </span>
-                          <span className="struk-recipe-hand text-[12px]">{rp(masuk)}</span>
+                          <span className="struk-recipe-hand text-[16px]">{rp(masuk)}</span>
                         </div>
                         <div className="struk-recipe-line flex justify-between items-baseline">
                           <span className="text-[11px] text-[#1b4d3e]/80">Sisa Tagihan</span>
-                          <span className="struk-recipe-hand text-[12px]">{rp(sisa)}</span>
+                          <span className="struk-recipe-hand text-[16px]">{rp(sisa)}</span>
                         </div>
                       </div>
                     </div>
