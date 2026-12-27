@@ -1710,7 +1710,7 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                 {/* Baris Sub-judul: RINCIAN PESANAN (warna biru) */}
                 <div className="receipt-check-subbar">RINCIAN PESANAN</div>
 
-                {/* Area Rincian Bergaris Blush Tipis + Urutan Baru + Stempel Bulat PAID */}
+                {/* Area Rincian Bergaris Blush Tipis + Urutan Baru + Stempel Bulat Khusus Lunas */}
                 <div className="receipt-check-ledger receipt-ledger-red p-3 min-h-[255px] flex flex-col justify-between space-y-3">
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between items-baseline text-[11px]">
@@ -1792,21 +1792,25 @@ function TransaksiTab({ orders, expenses, products, onRefresh }) {
                     </div>
                   </div>
 
-                  {/* Stempel Bulat PAID + Ringkasan Total */}
+                  {/* Stempel Bulat PAID (hanya tampil jika lunas) + Ringkasan Total */}
                   <div className="flex items-end justify-between gap-2 pt-2">
-                    <div className="receipt-blue-stamp shrink-0">
-                      <div className="text-center leading-tight">
-                        <span className="block text-[7px] font-bold tracking-[0.14em] uppercase">
-                          ZORAA.STAR
-                        </span>
-                        <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#184f9c]/60 my-0.5 px-1">
-                          {isPaidInFull ? 'PAID' : 'DP'}
-                        </span>
-                        <span className="block text-[6.5px] font-bold uppercase">
-                          {selectedOrderDetail.status_pengerjaan === 'Selesai' ? 'DONE' : 'ORDER'}
-                        </span>
+                    {isPaidInFull ? (
+                      <div className="receipt-blue-stamp shrink-0">
+                        <div className="text-center leading-tight">
+                          <span className="block text-[7px] font-bold tracking-[0.14em] uppercase">
+                            ZORAA.STAR
+                          </span>
+                          <span className="block text-[13px] font-bold tracking-wider uppercase border-y border-[#184f9c]/60 my-0.5 px-1">
+                            PAID
+                          </span>
+                          <span className="block text-[6.5px] font-bold uppercase">
+                            {selectedOrderDetail.status_pengerjaan === 'Selesai' ? 'DONE' : 'ORDER'}
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div />
+                    )}
 
                     <div className="text-right space-y-1 text-[11px]">
                       <p className="font-medium">
