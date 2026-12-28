@@ -54,7 +54,7 @@ function saveProductPhotos(map) {
   }
 }
 
-function compressImageFile(file, maxSize = 720, quality = 0.78) {
+function compressImageFile(file, maxSize = 800, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
@@ -923,7 +923,7 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
           </div>
 
           <div className="bg-rose-50/60 p-3.5 rounded-xl border border-rose-100 flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
-            <div className="w-24 h-24 rounded-xl bg-white border border-rose-200 overflow-hidden flex items-center justify-center shrink-0 p-1">
+            <div className="w-28 h-28 rounded-xl bg-white border border-rose-200 overflow-hidden flex items-center justify-center shrink-0 p-1">
               {fotoUrl ? (
                 <img
                   src={fotoUrl}
@@ -931,7 +931,7 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
                   className="w-full h-full object-contain rounded-lg"
                 />
               ) : (
-                <span className="text-2xl text-rose-300">🖼️</span>
+                <span className="text-3xl text-rose-300">🖼️</span>
               )}
             </div>
             <div className="flex-1 w-full space-y-2">
@@ -1103,8 +1103,8 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
         </form>
       )}
 
-      {/* Katalog HPP: 3 Kolom ke Bawah, Foto di Kiri (utuh), Kode + Nama + Harga di Kanan */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      {/* Katalog HPP: 3 Kolom, Foto Lebih Besar & Terekspose di Kiri, Kode + Nama + Harga di Kanan */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filtered.map((p) => {
           const photoKey = getProductPhotoKey(p);
           const photoSrc = productPhotos[photoKey] || p.foto_url || '';
@@ -1114,9 +1114,9 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
               key={p.id}
               className="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden flex flex-row items-stretch"
             >
-              {/* Kiri: Foto Utuh */}
-              <div className="w-28 sm:w-32 shrink-0 bg-rose-50/70 border-r border-stone-100 p-2 flex flex-col justify-between gap-1.5">
-                <div className="flex-1 min-h-[96px] rounded-xl bg-white border border-rose-100 flex items-center justify-center overflow-hidden p-1">
+              {/* Kiri: Foto Diperbesar & Utuh */}
+              <div className="w-40 sm:w-44 shrink-0 bg-rose-50/70 border-r border-stone-100 p-1.5 flex flex-col justify-between gap-1.5">
+                <div className="flex-1 min-h-[140px] aspect-[4/5] w-full rounded-xl bg-white border border-rose-100 flex items-center justify-center overflow-hidden p-0.5">
                   {photoSrc ? (
                     <img
                       src={photoSrc}
@@ -1124,7 +1124,7 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
                       className="w-full h-full object-contain rounded-lg"
                     />
                   ) : (
-                    <span className="text-2xl text-rose-300">🧶</span>
+                    <span className="text-3xl text-rose-300">🧶</span>
                   )}
                 </div>
 
@@ -1141,11 +1141,11 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
 
               {/* Kanan: Kode, Nama Produk, Harga + Aksi */}
               <div className="flex-1 p-3 flex flex-col justify-between min-w-0">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <span className="inline-block text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
                     {p.kode_produk}
                   </span>
-                  <h3 className="font-bold text-sm text-stone-800 leading-snug line-clamp-2">
+                  <h3 className="font-bold text-sm text-stone-800 leading-snug line-clamp-3">
                     {p.nama_produk}
                   </h3>
                   <p className="font-bold text-sm text-rose-600 pt-0.5">
@@ -1153,7 +1153,7 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, onRefre
                   </p>
                 </div>
 
-                <div className="flex items-center justify-end gap-1.5 pt-2 mt-2 border-t border-stone-100">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 mt-2 border-t border-stone-100">
                   {photoSrc && (
                     <button
                       type="button"
