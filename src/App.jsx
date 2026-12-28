@@ -54,7 +54,7 @@ function saveProductPhotos(map) {
   }
 }
 
-function compressImageFile(file, maxSize = 640, quality = 0.72) {
+function compressImageFile(file, maxSize = 720, quality = 0.78) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
@@ -923,11 +923,14 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, setting
             </div>
           </div>
 
-          {/* Foto Produk */}
           <div className="bg-rose-50/60 p-3.5 rounded-xl border border-rose-100 flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
-            <div className="w-20 h-20 rounded-xl bg-white border border-rose-200 overflow-hidden flex items-center justify-center shrink-0">
+            <div className="w-24 h-24 rounded-xl bg-white border border-rose-200 overflow-hidden flex items-center justify-center shrink-0 p-1">
               {fotoUrl ? (
-                <img src={fotoUrl} alt="Preview produk" className="w-full h-full object-cover" />
+                <img
+                  src={fotoUrl}
+                  alt="Preview produk"
+                  className="w-full h-full object-contain rounded-lg"
+                />
               ) : (
                 <span className="text-2xl text-rose-300">🖼️</span>
               )}
@@ -1101,7 +1104,8 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, setting
         </form>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      {/* Kartu Katalog HPP Horizontal: Foto di Kiri (utuh/tidak terpotong), Nama & Rincian di Kanan */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {filtered.map((p) => {
           const photoKey = getProductPhotoKey(p);
           const photoSrc = productPhotos[photoKey] || p.foto_url || '';
@@ -1121,49 +1125,56 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, setting
           return (
             <div
               key={p.id}
-              className="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden flex flex-col justify-between"
+              className="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden flex flex-col sm:flex-row"
             >
-              <div>
-                <div className="relative h-40 w-full bg-rose-50/70 border-b border-stone-100 flex items-center justify-center overflow-hidden">
+              {/* Kolom Kiri: Foto Utuh */}
+              <div className="sm:w-44 md:w-48 shrink-0 bg-rose-50/70 border-b sm:border-b-0 sm:border-r border-stone-100 p-2.5 flex flex-col justify-between gap-2">
+                <div className="w-full h-36 sm:h-full min-h-[124px] rounded-xl bg-white border border-rose-100 flex items-center justify-center overflow-hidden p-1.5">
                   {photoSrc ? (
                     <img
                       src={photoSrc}
                       alt={p.nama_produk}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain rounded-lg"
                     />
                   ) : (
                     <div className="text-center text-rose-300">
                       <p className="text-3xl">🧶</p>
-                      <p className="text-[11px] text-stone-400 mt-1">Belum ada foto produk</p>
+                      <p className="text-[10px] text-stone-400 mt-1">Belum ada foto</p>
                     </div>
                   )}
-                  <label className="absolute bottom-2 right-2 bg-white/95 hover:bg-white text-stone-700 border border-stone-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm cursor-pointer">
-                    📷 {photoSrc ? 'Ganti Foto' : 'Tambah Foto'}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => handleQuickCardPhotoUpload(p, e)}
-                      className="hidden"
-                    />
-                  </label>
                 </div>
 
-                <div className="p-4">
-                  <div className="flex justify-between items-start">
+                <label className="w-full text-center bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold py-1.5 rounded-lg cursor-pointer transition">
+                  📷 {photoSrc ? 'Ganti Foto' : 'Upload Foto'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleQuickCardPhotoUpload(p, e)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {/* Kolom Kanan: Nama Produk & Info HPP */}
+              <div className="flex-1 p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
                         {p.kode_produk}
                       </span>
-                      <h3 className="font-bold text-sm mt-1">{p.nama_produk}</h3>
+                      <h3 className="font-bold text-base text-stone-800 mt-1">
+                        {p.nama_produk}
+                      </h3>
                       {p.nama_benang && (
                         <p className="text-[11px] text-stone-400 mt-0.5">
                           Benang: {p.nama_benang}
                         </p>
                       )}
                     </div>
-                    <div className="text-right">
+                    <div className="text-right shrink-0">
                       <p className="font-bold text-sm text-rose-600">{rp(p.harga_jual)}</p>
-                      <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
+                      <span className="inline-block text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full mt-0.5">
                         Margin {marginPct}%
                       </span>
                     </div>
@@ -1184,30 +1195,30 @@ function HppTab({ products, productPhotos, onSetProductPhoto, packaging, setting
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex justify-end gap-2 px-4 py-2.5 border-t border-stone-100 bg-stone-50/50">
-                {photoSrc && (
+                <div className="flex flex-wrap justify-end gap-1.5 pt-2 border-t border-stone-100">
+                  {photoSrc && (
+                    <button
+                      type="button"
+                      onClick={() => onSetProductPhoto(photoKey, '')}
+                      className="text-[11px] text-stone-500 bg-stone-50 border border-stone-200 px-2.5 py-1 rounded-lg font-medium"
+                    >
+                      Hapus Foto
+                    </button>
+                  )}
                   <button
-                    type="button"
-                    onClick={() => onSetProductPhoto(photoKey, '')}
-                    className="text-[11px] text-stone-500 bg-white border border-stone-200 px-2.5 py-1 rounded-lg font-medium"
+                    onClick={() => handleStartEdit(p)}
+                    className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium"
                   >
-                    Hapus Foto
+                    ✏️ Edit
                   </button>
-                )}
-                <button
-                  onClick={() => handleStartEdit(p)}
-                  className="text-[11px] text-stone-700 bg-white border border-stone-200 px-3 py-1 rounded-lg font-medium"
-                >
-                  ✏️ Edit
-                </button>
-                <button
-                  onClick={() => handleDeleteProduct(p.id, p.nama_produk, photoKey)}
-                  className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium"
-                >
-                  🗑️ Hapus
-                </button>
+                  <button
+                    onClick={() => handleDeleteProduct(p.id, p.nama_produk, photoKey)}
+                    className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium"
+                  >
+                    🗑️ Hapus
+                  </button>
+                </div>
               </div>
             </div>
           );
