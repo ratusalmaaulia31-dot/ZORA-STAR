@@ -35,6 +35,52 @@ const rp = (num) =>
 const todayStr = () => new Date().toISOString().slice(0, 10);
 
 const ITEMS_PREFIX = '__ZORA_ITEMS__:';
+const PHOTO_STORAGE_KEY = 'ZORA_STAR_PRODUCT_PHOTOS_V1';
+
+function loadProductPhotos() {
+  try {
+    const raw = localStorage.getItem(PHOTO_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveProductPhotos(map) {
+  try {
+    localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Abaikan jika kuota storage penuh
+  }
+}
+
+function compressImageFile(file, maxSize = 640, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Format gambar tidak valid'));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result || ''));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function encodeOrderPayloadMeta(items, noteText, ongkir) {
   const cleanItems = (items || []).map((it) => ({
@@ -120,7 +166,6 @@ function computeOrderTotals(order) {
 }
 
 function buildOrderCodeMap(orders) {
-  // Urutkan dari pesanan yang paling lama (tanggal_pemesanan asc, lalu id asc)
   const sortedAsc = [...orders].sort((a, b) => {
     const da = String(a.tanggal_pemesanan || '');
     const db = String(b.tanggal_pemesanan || '');
@@ -140,10 +185,24 @@ export default function App() {
   const [settings, setSettings] = useState({ gaji_diri_persen: 40, brand_persen: 60 });
   const [packaging, setPackaging] = useState([]);
   const [products, setProducts] = useState([]);
+  const [productPhotos, setProductPhotos] = useState(() => loadProductPhotos());
   const [orders, setOrders] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const handleSetProductPhoto = (productKey, dataUrl) => {
+    setProductPhotos((prev) => {
+      const next = { ...prev };
+      if (dataUrl) {
+        next[productKey] = dataUrl;
+      } else {
+        delete next[productKey];
+      }
+      saveProductPhotos(next);
+      return next;
+    });
+  };
 
   const fetchAll = async () => {
     setLoading(true);
@@ -360,6 +419,8 @@ export default function App() {
         {activeTab === 'hpp' && (
           <HppTab
             products={products}
+            productPhotos={productPhotos}
+            onSetProductPhoto={handleSetProductPhoto}
             packaging={packaging}
             settings={settings}
             onRefresh={fetchAll}
@@ -617,7 +678,7 @@ function DashboardTab({ orders, orderCodeMap, summary, settings, onRefresh }) {
   );
 }
 
-function HppTab({ products, packaging, settings, onRefresh }) {
+function HppTab({ products, productPhotos, onSetProductPhoto, packaging, settings, onRefresh }) {
   const [filterCat, setFilterCat] = useState('ALL');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -627,6 +688,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
   const [kodeEdit, setKodeEdit] = useState('');
   const [namaProduk, setNamaProduk] = useState('');
   const [namaBenang, setNamaBenang] = useState('');
+  const [fotoUrl, setFotoUrl] = useState('');
   const [selectedPkg, setSelectedPkg] = useState([]);
   const [biayaKemasanManual, setBiayaKemasanManual] = useState(0);
   const [biayaBenang, setBiayaBenang] = useState('');
@@ -635,6 +697,8 @@ function HppTab({ products, packaging, settings, onRefresh }) {
   const [biayaRing, setBiayaRing] = useState('');
   const [biayaLain, setBiayaLain] = useState('');
   const [hargaJual, setHargaJual] = useState('');
+
+  const getProductPhotoKey = (p) => String(p?.id ?? p?.kode_produk ?? '');
 
   const totalKemasan =
     selectedPkg.length > 0
@@ -664,6 +728,7 @@ function HppTab({ products, packaging, settings, onRefresh }) {
     setKategori('WEARABLE');
     setNamaProduk('');
     setNamaBenang('');
+    setFotoUrl('');
     setSelectedPkg([]);
     setBiayaKemasanManual(0);
     setBiayaBenang('');
@@ -675,11 +740,13 @@ function HppTab({ products, packaging, settings, onRefresh }) {
   };
 
   const handleStartEdit = (p) => {
+    const key = getProductPhotoKey(p);
     setEditingId(p.id);
     setKodeEdit(p.kode_produk);
     setKategori(p.kategori || 'WEARABLE');
     setNamaProduk(p.nama_produk || '');
     setNamaBenang(p.nama_benang || '');
+    setFotoUrl(productPhotos[key] || p.foto_url || '');
     setSelectedPkg([]);
     setBiayaKemasanManual(Number(p.biaya_kemasan || 0));
     setBiayaBenang(String(p.biaya_benang || ''));
@@ -692,10 +759,33 @@ function HppTab({ products, packaging, settings, onRefresh }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDeleteProduct = async (id, nama) => {
+  const handleUploadFormPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      setFotoUrl(compressed);
+    } catch (err) {
+      alert(err.message || 'Gagal memproses foto');
+    }
+  };
+
+  const handleQuickCardPhotoUpload = async (p, e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file);
+      onSetProductPhoto(getProductPhotoKey(p), compressed);
+    } catch (err) {
+      alert(err.message || 'Gagal memproses foto');
+    }
+  };
+
+  const handleDeleteProduct = async (id, nama, key) => {
     if (!window.confirm(`Yakin ingin menghapus produk "${nama}" dari Katalog HPP?`)) return;
     try {
       await sbFetch(`products?id=eq.${id}`, { method: 'DELETE' });
+      onSetProductPhoto(key, '');
       onRefresh();
     } catch (err) {
       alert('Gagal menghapus produk:\n' + (err.message || err));
@@ -710,8 +800,9 @@ function HppTab({ products, packaging, settings, onRefresh }) {
     }
     setSaving(true);
     try {
+      const kodeFinal = editingId ? kodeEdit : generateNextCode(kategori);
       const payload = {
-        kode_produk: editingId ? kodeEdit : generateNextCode(kategori),
+        kode_produk: kodeFinal,
         kategori,
         nama_produk: namaProduk.trim(),
         nama_benang: namaBenang.trim(),
@@ -724,18 +815,23 @@ function HppTab({ products, packaging, settings, onRefresh }) {
         harga_jual: Number(hargaJual || 0),
       };
 
+      let savedKey = editingId ? String(editingId) : kodeFinal;
       if (editingId) {
         await sbFetch(`products?id=eq.${editingId}`, {
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
       } else {
-        await sbFetch('products', {
+        const created = await sbFetch('products', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
+        if (Array.isArray(created) && created[0]?.id != null) {
+          savedKey = String(created[0].id);
+        }
       }
 
+      onSetProductPhoto(savedKey, (fotoUrl || '').trim());
       setShowForm(false);
       resetForm();
       onRefresh();
@@ -823,6 +919,49 @@ function HppTab({ products, packaging, settings, onRefresh }) {
                 onChange={(e) => setNamaBenang(e.target.value)}
                 placeholder="Milk cotton, messy yarn..."
                 className="w-full border rounded-xl p-2 text-xs mt-0.5"
+              />
+            </div>
+          </div>
+
+          {/* Foto Produk */}
+          <div className="bg-rose-50/60 p-3.5 rounded-xl border border-rose-100 flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
+            <div className="w-20 h-20 rounded-xl bg-white border border-rose-200 overflow-hidden flex items-center justify-center shrink-0">
+              {fotoUrl ? (
+                <img src={fotoUrl} alt="Preview produk" className="w-full h-full object-cover" />
+              ) : (
+                <span className="text-2xl text-rose-300">🖼️</span>
+              )}
+            </div>
+            <div className="flex-1 w-full space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="bg-white border border-rose-200 text-rose-700 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer hover:bg-rose-50">
+                  📷 Pilih Foto dari Perangkat
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadFormPhoto}
+                    className="hidden"
+                  />
+                </label>
+                {fotoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setFotoUrl('')}
+                    className="text-xs text-stone-600 bg-white border border-stone-200 px-2.5 py-1.5 rounded-lg"
+                  >
+                    Hapus Foto
+                  </button>
+                )}
+              </div>
+              <input
+                value={fotoUrl.startsWith('data:') ? '' : fotoUrl}
+                onChange={(e) => setFotoUrl(e.target.value)}
+                placeholder={
+                  fotoUrl.startsWith('data:')
+                    ? 'Foto terunggah dari perangkat (tersimpan otomatis)'
+                    : 'Atau tempel link / URL foto produk...'
+                }
+                className="w-full border bg-white rounded-xl p-2 text-xs"
               />
             </div>
           </div>
@@ -964,6 +1103,8 @@ function HppTab({ products, packaging, settings, onRefresh }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {filtered.map((p) => {
+          const photoKey = getProductPhotoKey(p);
+          const photoSrc = productPhotos[photoKey] || p.foto_url || '';
           const totalHpp =
             Number(p.biaya_kemasan) +
             Number(p.biaya_benang) +
@@ -980,54 +1121,89 @@ function HppTab({ products, packaging, settings, onRefresh }) {
           return (
             <div
               key={p.id}
-              className="bg-white p-4 rounded-2xl border border-stone-100 shadow-sm flex flex-col justify-between"
+              className="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden flex flex-col justify-between"
             >
               <div>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
-                      {p.kode_produk}
-                    </span>
-                    <h3 className="font-bold text-sm mt-1">{p.nama_produk}</h3>
-                    {p.nama_benang && (
-                      <p className="text-[11px] text-stone-400 mt-0.5">
-                        Benang: {p.nama_benang}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-sm text-rose-600">{rp(p.harga_jual)}</p>
-                    <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
-                      Margin {marginPct}%
-                    </span>
-                  </div>
+                <div className="relative h-40 w-full bg-rose-50/70 border-b border-stone-100 flex items-center justify-center overflow-hidden">
+                  {photoSrc ? (
+                    <img
+                      src={photoSrc}
+                      alt={p.nama_produk}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="text-center text-rose-300">
+                      <p className="text-3xl">🧶</p>
+                      <p className="text-[11px] text-stone-400 mt-1">Belum ada foto produk</p>
+                    </div>
+                  )}
+                  <label className="absolute bottom-2 right-2 bg-white/95 hover:bg-white text-stone-700 border border-stone-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm cursor-pointer">
+                    📷 {photoSrc ? 'Ganti Foto' : 'Tambah Foto'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleQuickCardPhotoUpload(p, e)}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-stone-100 text-[11px]">
-                  <div>
-                    <p className="text-stone-400">Total HPP</p>
-                    <p className="font-semibold">{rp(totalHpp)}</p>
+                <div className="p-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <span className="text-[10px] font-mono font-bold bg-stone-100 text-stone-600 px-2 py-0.5 rounded">
+                        {p.kode_produk}
+                      </span>
+                      <h3 className="font-bold text-sm mt-1">{p.nama_produk}</h3>
+                      {p.nama_benang && (
+                        <p className="text-[11px] text-stone-400 mt-0.5">
+                          Benang: {p.nama_benang}
+                        </p>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <p className="font-bold text-sm text-rose-600">{rp(p.harga_jual)}</p>
+                      <span className="text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full">
+                        Margin {marginPct}%
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-stone-400">Gaji ({settings.gaji_diri_persen}%)</p>
-                    <p className="font-semibold text-rose-600">{rp(gaji)}</p>
-                  </div>
-                  <div>
-                    <p className="text-stone-400">Brand ({settings.brand_persen}%)</p>
-                    <p className="font-semibold text-amber-700">{rp(brand)}</p>
+
+                  <div className="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-stone-100 text-[11px]">
+                    <div>
+                      <p className="text-stone-400">Total HPP</p>
+                      <p className="font-semibold">{rp(totalHpp)}</p>
+                    </div>
+                    <div>
+                      <p className="text-stone-400">Gaji ({settings.gaji_diri_persen}%)</p>
+                      <p className="font-semibold text-rose-600">{rp(gaji)}</p>
+                    </div>
+                    <div>
+                      <p className="text-stone-400">Brand ({settings.brand_persen}%)</p>
+                      <p className="font-semibold text-amber-700">{rp(brand)}</p>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 mt-3 pt-2 border-t border-stone-100">
+              <div className="flex justify-end gap-2 px-4 py-2.5 border-t border-stone-100 bg-stone-50/50">
+                {photoSrc && (
+                  <button
+                    type="button"
+                    onClick={() => onSetProductPhoto(photoKey, '')}
+                    className="text-[11px] text-stone-500 bg-white border border-stone-200 px-2.5 py-1 rounded-lg font-medium"
+                  >
+                    Hapus Foto
+                  </button>
+                )}
                 <button
                   onClick={() => handleStartEdit(p)}
-                  className="text-[11px] text-stone-700 bg-stone-100 border border-stone-200 px-3 py-1 rounded-lg font-medium"
+                  className="text-[11px] text-stone-700 bg-white border border-stone-200 px-3 py-1 rounded-lg font-medium"
                 >
                   ✏️ Edit
                 </button>
                 <button
-                  onClick={() => handleDeleteProduct(p.id, p.nama_produk)}
+                  onClick={() => handleDeleteProduct(p.id, p.nama_produk, photoKey)}
                   className="text-[11px] text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-lg font-medium"
                 >
                   🗑️ Hapus
@@ -1416,7 +1592,6 @@ function TransaksiTab({ orders, orderCodeMap, expenses, products, onRefresh }) {
                 </span>
               </div>
 
-              {/* Multi-Produk dalam 1 Pesanan */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-stone-700">
@@ -1621,7 +1796,6 @@ function TransaksiTab({ orders, orderCodeMap, expenses, products, onRefresh }) {
                 </div>
               </div>
 
-              {/* Opsi Ongkir (tidak masuk omzet, hanya catatan struk) */}
               <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-2">
                 <label className="flex items-center gap-2 font-semibold text-sky-900 cursor-pointer">
                   <input
